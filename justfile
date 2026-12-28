@@ -32,6 +32,10 @@ logs:
 admin name:
     @scripts/gitea.sh admin "{{ name }}"
 
+# give the agents a new token, and remove their old ones
+agent-token:
+    @scripts/gitea.sh agent-token
+
 # check the scripts and the configuration files
 lint:
     @scripts/lint.sh

@@ -24,7 +24,14 @@ The data is in the Docker volumes `skali-factory_data` and
 
 `just dev` also makes an account named `agent` in Gitea, which is no
 administrator, and keeps its token in `~/.config/skali-factory/agent-token`.
-It sees only the repos it is given access to.
+It sees only the repos it is given access to: put it in a team of the
+organisation that can write, never in the owners. The token can change an
+organisation's boards, so an agent that owned one could change all of it.
+Agents cannot make organisations.
+
+`gitea/agent-scopes` says what the token can do. After a change there, or if
+the token has leaked, `just agent-token` makes a new one and removes the old.
+Open Claude sessions then need `/mcp` to connect again.
 
 Claude sessions in this repo reach Gitea through the MCP server at
 http://localhost:3001/mcp: `.mcp.json` names it, and `scripts/mcp-headers.sh`
