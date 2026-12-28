@@ -36,6 +36,15 @@ admin name:
 agent-token:
     @scripts/gitea.sh agent-token
 
+# make a project: its plan for features and stories, its board, and the agents' access
+project name:
+    @scripts/project.sh project "{{ name }}"
+
+# add a repo to a project: a new one, or a copy of main from a path or an address
+[positional-arguments]
+repo project name from="":
+    @scripts/project.sh repo "$@"
+
 # check the scripts and the configuration files
 lint:
     @scripts/lint.sh

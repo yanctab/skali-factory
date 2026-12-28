@@ -3,6 +3,7 @@
 # removes it. The factory's Gitea is not touched.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+source scripts/test-lib.sh
 
 project=skali-factory-test-$$
 export FACTORY_HTTP_PORT=${FACTORY_TEST_HTTP_PORT:-13000}
@@ -15,20 +16,15 @@ mcp=http://skali-gitea-mcp.localhost:$FACTORY_MCP_PORT/mcp
 compose() {
     docker compose --env-file /dev/null -p "$project" -f gitea/compose.yaml "$@"
 }
-start_log=$(mktemp)
-scripts/test-start.sh > "$start_log" 2>&1 &
-start_test=$!
-trap 'compose down --volumes > /dev/null 2>&1; wait; rm -f "$start_log"' EXIT
+# the other tests run at the same time
+logs=$(mktemp -d)
+declare -A others
+for name in start project; do
+    "scripts/test-$name.sh" > "$logs/$name" 2>&1 &
+    others[$name]=$!
+done
+trap 'compose down --volumes > /dev/null 2>&1; wait; rm -rf "$logs"' EXIT
 
-errors=0
-expect() { # <name> <wanted> <actual>
-    if [[ "$2" == "$3" ]]; then
-        echo "ok   $1"
-    else
-        echo "FAIL $1: wanted '$2', got '$3'"
-        errors=$((errors + 1))
-    fi
-}
 http_status() {
     curl --silent --output /dev/null --max-time 10 --write-out '%{http_code}' "$@" || true
 }
@@ -107,19 +103,21 @@ in_column() { # <column>
     curl --silent "${login[@]}" "$base/api/v1/orgs/club/projects/$board_id/columns/$1/issues" | jq -r 'map(.title) | join(",")'
 }
 expect "an agent moves a story on the organisation's board" "/Move me" "$(in_column "$todo")/$(in_column "$finished")"
-agent_status() { # <method> <path> <body>
+club_status() { # <method> <path> <body>
     http_status -H "Authorization: token $agent_token" "${json[@]}" -X "$1" -d "$3" "$base/api/v1$2"
 }
-expect "an agent cannot make an organisation" 403 "$(agent_status POST /orgs '{"username":"mine"}')"
-expect "an agent cannot change the organisation" 403 "$(agent_status PATCH /orgs/club '{"description":"mine"}')"
-expect "an agent cannot make a team" 403 "$(agent_status POST /orgs/club/teams '{"name":"more","permission":"admin","units":["repo.code"]}')"
+expect "an agent cannot make an organisation" 403 "$(club_status POST /orgs '{"username":"mine"}')"
+expect "an agent cannot change the organisation" 403 "$(club_status PATCH /orgs/club '{"description":"mine"}')"
+expect "an agent cannot make a team" 403 "$(club_status POST /orgs/club/teams '{"name":"more","permission":"admin","units":["repo.code"]}')"
 
 compose down > /dev/null 2>&1
 compose up --detach --wait --wait-timeout 90 > /dev/null 2>&1
 expect "the repo is still there after a restart" 200 "$(http_status "${login[@]}" "$base/api/v1/repos/tester/demo")"
 
-wait "$start_test" || errors=$((errors + 1))
-cat "$start_log"
+for name in "${!others[@]}"; do
+    wait "${others[$name]}" || errors=$((errors + 1))
+    cat "$logs/$name"
+done
 
 if [[ $errors -ne 0 ]]; then
     echo "$errors test(s) failed."
