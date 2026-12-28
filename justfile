@@ -69,6 +69,11 @@ repo project name from="":
 import-issues project from *yes:
     @scripts/import-issues.sh "$@"
 
+# publish main of a repo and its tags to where it is released: shows what is new, and asks
+[positional-arguments]
+release project repo:
+    @scripts/release.sh "$@"
+
 # run Gitea's CLI as the agents' account, such as: just gt issue list -R skali/plan
 [positional-arguments]
 gt *args:

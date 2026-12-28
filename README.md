@@ -128,6 +128,31 @@ there.
 Run it again to copy what is new on GitHub, or to finish one that was
 stopped. What you changed here since then is kept.
 
+## Releases
+
+```sh
+just release skali skali-factory
+```
+
+It publishes `main` of a repo, and the tags in its history, to the address
+that is the repo's website in Gitea. Only an administrator can change that
+address. It shows what is new and asks first. Only a person can run it, in a
+terminal, and it pushes over SSH with your own key.
+
+- When a workflow in the repo runs on the branch `candidate`, the commit goes
+  there first. `main` follows when the checks passed, with `gh` to see that:
+
+  ```yaml
+  on:
+    push:
+      branches: [candidate]
+  ```
+
+- Nothing there is overwritten: a commit or a tag that is only there stops the
+  release.
+- A submodule with a relative address, such as `../skali`, is released by
+  itself, and first.
+
 ## Agents
 
 Agents work in Gitea in two ways, both as the same account:

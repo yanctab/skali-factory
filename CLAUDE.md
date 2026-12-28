@@ -53,7 +53,7 @@ They are in Gitea, in the project `skali`: features and stories in
 
 - Use `skali-work` for them, and `gt` for the rest. Never `gh`.
 - The remote `origin` is Gitea. Never push to `github`: that is a release,
-  and the developer makes those.
+  and the developer makes those with `just release`.
 - Never commit to `main`: a branch `<type>/<short-description>` and a pull
   request, which is squash-merged.
 - A merge does not close a story. It is closed when it has been tested.
