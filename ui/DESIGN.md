@@ -1,0 +1,242 @@
+# The design of the interface
+
+**Agreed with the developer on 28 December 2026.** The theme is settled. The
+screens below are the base for v1: a story may improve a layout, but keeps the
+theme, the words and the vocabulary of this file. A change to them is a change
+to this file first.
+
+The design was worked out as sketches on a design canvas, not in code. Every
+interface story of F11 follows this file, and designs its part with the
+frontend-design skill.
+
+## Principles
+
+- **Work moves along a line; the developer decides.** Agents move stories
+  from Queued to Shipped. The interface shows where each one is, and puts the
+  developer's decisions first: approve, test, look at what was sent back.
+- **Tasks first, code one link away.** Features, stories and what needs the
+  developer are here. Code, diffs and history are in Gitea, one link away
+  ("Open in Gitea").
+- **Colour says where something is in the flow.** Turquoise means it waits on
+  you. Blue is the agents' work, grey is waiting or plain text, green is done.
+  Red is only for something that went wrong. There is no yellow and no orange.
+- **Dark, with depth, never flat.** The content sits in a raised pane with a
+  fine border on a darker ground.
+- **Dense and calm.** One line for one thing, few borders, no decoration that
+  says nothing.
+- **The product is written skáli.** The accent of the á is the wordmark's
+  mark, a short turquoise dash.
+
+## Colours
+
+Use these roles, never a colour outside them.
+
+| Role | Value | Use |
+|---|---|---|
+| Ground | `#0D0E11` | behind everything |
+| Pane | `#131418` | the raised content pane |
+| Raised | `#16171B` | cards, the board's columns, the menu |
+| Hover, selected | `#1A1C21` | a row under the pointer, the current page |
+| Border | `#24262C` | the pane, cards, chips |
+| Hairline | `#1E2025` | lines between rows and sections |
+| Strong border | `#33363D` | the secondary button, the menu |
+| Text | `#ECEDEF` | |
+| Secondary text | `#C9CCD3` | |
+| Muted text | `#9A9DA6` | notes, counts |
+| Faint text | `#7C808A` | labels of sections; never smaller than 12 px |
+| Needs you | `#3FBFB0`, text `#5FCFC2`, button `#2FA899` on `#03201C` | the count, Review and Testing, the primary action, focus |
+| Building | `#7FA6E6`, bar `#4F78BF` | agents at work |
+| Testing | `#A9C8E8`, bar `#7FA3C6` | merged, waits on a test |
+| Queued | `#A3A7B0`, bar `#4A4E57` | ready for an agent, or blocked |
+| Shipped, passed | `#7CC79F`, bar and Pass `#4E9E78` on `#04170E` | done, checks that passed |
+| Went wrong | `#E58A8D`, mark `#D9787C` | sent back, a failed check, a bug |
+
+- Tints of a role are the role at low alpha: about 5 % for a ground, 10–14 %
+  for a chip, 35–45 % for its border.
+- The stations that wait on you (Review, Testing) get a 5 % turquoise ground
+  on the line and the board.
+- Projects have a tile colour of their own, from the same roles: turquoise,
+  blue, or grey for `demo`.
+- Behind the pane there is one faint turquoise glow at the top, at 5 %.
+
+A light theme is not designed yet. When it comes, it keeps these roles.
+
+## Type
+
+- **Geist**, one family, from Google Fonts, with `system-ui` as the fallback.
+- Body 14 px. Labels and notes 12–13 px. Section headings 16 px, weight 600.
+  Page titles 30–32 px, weight 700, letter spacing −0.03 em, `text-wrap:
+  balance`.
+- Figures are tabular (`font-variant-numeric: tabular-nums`). No monospace
+  face.
+- Sentence case everywhere. No labels in capitals.
+
+## Shapes
+
+- Radius 7 px for sidebar items, 8 px for buttons and inputs, 9–10 px for
+  cards, 12 px for the pane, 14 px for the menu, full round for chips and tabs.
+- The pane has a 1 px border and a soft shadow (`0 24px 60px` at 35 %).
+- **The status ring** is the one icon of a stage: a circle with a filled pie
+  inside, more filled the further along: Queued empty, Building 40 %, Review
+  60 %, Testing 80 %, Shipped full. It always comes with the stage's name or
+  colour, never alone.
+- Icons are thin line icons (1.6–2 px). No emoji.
+
+## Words
+
+The five **stations** are the same on every screen:
+
+| Station | In Gitea |
+|---|---|
+| Queued | open, in *Todo* |
+| Building | in *In progress*, no open pull request |
+| Review | in *In progress*, with an open pull request |
+| Testing | in *To test* |
+| Shipped | closed, in *Done* |
+
+- A story is "Story 58", a feature "Feature F9". No `#` in front of numbers.
+- The developer's decisions are named by what they do: "Approve and merge",
+  "Request changes", "Pass", "Fail with a note". The result says the same
+  words: "Merged into main", "Passed".
+- What waits on the developer is **Needs you**; what the agents do is
+  **Agents at work**.
+- A note says the state in plain words: "Check passed", "Tests running, 2 of
+  3", "worker-1, 14 min", "Waits on 58", "Failed a test: the email showed the
+  old time".
+
+## The shell
+
+```
++--------------+------------------------------------------------------+
+| skáli  Ctrl K| skáli › The line              [Line] [Stories] [...]  |
+|              |------------------------------------------------------|
+| Needs you  4 |                                                      |
+| Agents at    |                     the page                         |
+| work       3 |                                                      |
+|              |                                                      |
+| Projects     |                                                      |
+| [s] skáli    |                                                      |
+|  | The line  |                                                      |
+|  | Stories   |                                                      |
+|  | Features  |                                                      |
+|  |  | Game.. |                                                      |
+| [f] skali-.. |                                                      |
+| [d] demo     |                                                      |
++--------------+------------------------------------------------------+
+```
+
+- **The sidebar** (230–250 px) is on the ground, not in the pane. At the top
+  the wordmark and the button for the command menu, then Needs you and Agents
+  at work with their counts, then **Projects**.
+- Each project is a row with its tile and name. What belongs to it is indented
+  under it with a guide line on the left: its views, and under Features its
+  features, each with a small progress ring. `demo` says "made-up data".
+- **The pane** has a top bar: a breadcrumb on the left, the views of the page
+  as round tabs on the right, and "Open in Gitea" where there is one thing to
+  open.
+- Below 768 px the sidebar goes above the pane and the columns of a page stack.
+
+## Screens
+
+### The line and Needs you (a project's start)
+
+- The project's title, one line on what it is, and chips: its features, its
+  stories, and how many need you (turquoise).
+- **The line**: one lane per feature, five station columns. A lane shows the
+  feature's title, a thin bar split by station, and "F9, 4 of 20 shipped".
+  The stories are small number tokens in the station they are in; a cell
+  shows a few and then "+6". Clicking a token selects that story.
+- **Needs you**, on the right, across all projects, grouped: Approve, Test,
+  Sent back, then Agents at work, dimmed. A row has its ring, number, title
+  and a note. Clicking a pull request opens its checks in the row, with
+  Approve and merge and Request changes; a story to test gets Pass and Fail
+  with a note.
+
+### Story
+
+- Breadcrumb project › feature › story, "3 of 4 in Needs you" with ↑ ↓ to go
+  to the next decision, and Open in Gitea.
+- Title, then chips: the stage (in its colour, "Review, waits on you"), type,
+  repo, the agent that built it.
+- **Where it is**: the story's own line through the five stations, with when
+  and by whom each was reached. The current station is lit.
+- **The pull request** comes before the text, because the decision comes
+  first: branch, commits, files, the checks one per line, and the actions.
+  While it waits on you its border is turquoise. After the merge it says so
+  and offers Pass and Fail with a note.
+- **What it does**: the story's text and its acceptance criteria, each with
+  the test that covers it.
+- **Activity**: a timeline of what the agents and the developer did, notes
+  in a box, and a comment field at the end.
+- On the right: the feature with its progress, what it builds on, what waits
+  for it, its labels.
+
+### Stories
+
+- Filters as chips under the top bar: feature (with counts), type (Story, Bug,
+  Test by hand). The chip that is on is turquoise. On the right, how many are
+  shown.
+- **List**, grouped by what it needs, most urgent first: Review, Testing,
+  Building, Queued, Shipped. Groups fold; Shipped is folded at first. A row:
+  ring, number, a type letter (S, B in red, T), title, feature chip, note.
+- **Board**: the five stations in the order of the line, read-only. Review
+  cards have a turquoise border; Shipped shows a few and "3 more shipped".
+- A row or a card opens the story.
+
+### Feature
+
+- Its number and title, and one sentence on what it brings.
+- **Progress**: one wide bar split by station, and the counts under it.
+- **Order of work**: the stories with dependencies, in columns by what blocks
+  what: "Can start now", "After those", "Then", "Last". A card shows its
+  stage and what it comes after. Selecting one lights it, what it builds on
+  and what waits for it; the others dim. Stories with no order are a link to
+  Stories.
+- **The text**: the feature's file (`features/F9.md`), its first part, and
+  "Read the whole text".
+- On the right: what needs you in this feature, the agents at work, its
+  repos, when it was planned, and what done means for it.
+
+### The command menu
+
+- Opens with Ctrl K (⌘K on a Mac) over the page, which stays dimly visible.
+- One field: "Jump to a story, feature or project, or type what to do". It
+  finds numbers (58, F9) and words, in all projects.
+- Results grouped: **Needs you** first, as actions that Enter carries out
+  ("Approve and merge: …"), then Stories, Features, Projects and Go to.
+  With an empty field it shows the decisions, the active stories and Go to.
+- On the right a preview of the selected item: its stage, one sentence, and
+  what Enter will do.
+- At the bottom: ↑ ↓ move, Enter opens or does, Esc closes.
+
+## Actions
+
+- **Approve and merge** is one click, enabled only when the pull request is
+  open, not a draft, has no conflicts, and its check passed on its newest
+  commit. Otherwise the place of the button says why, in one sentence: "Tests
+  are still running", "The check failed", "The check is on an older commit",
+  "It conflicts with main", "It is a draft", "It has not been checked".
+- **Request changes** opens a field for what the agent should change, and
+  sends it with "Send and set back to draft".
+- **Pass** and **Fail with a note** are on a story in Testing. Fail needs the
+  note.
+- After an action the screen shows the result at once: the story moves on the
+  line, the row leaves Needs you, the activity gets a line.
+
+## Keyboard
+
+- Ctrl K (⌘K) opens the command menu.
+- ↑ ↓ or `j` `k` move in a list, Enter opens.
+- Ctrl Enter approves and merges the pull request that is open.
+- In the menu, two keys go to a place: G then N for Needs you, G then A for
+  Agents at work.
+- No global key does anything destructive.
+
+## Accessibility
+
+- Text at least 4.5:1 against its ground; dimmed items stay above that.
+- Stages are told apart by the ring's fill and the name, not by colour alone.
+- Every control is a real button, link or input; icon buttons have a label.
+- A visible focus ring, 2 px turquoise.
+- Targets at least 40 px high for actions, 44 px where touch matters.
+- With Reduce Motion on, nothing moves by itself.
