@@ -98,6 +98,9 @@ A project is an organisation in Gitea:
 - A label says what a story is: `type/story` for something new or changed,
   `type/bug` for a fault, `type/test` for a manual test, which a person or a
   test session runs. Automated tests belong to the story they test.
+- Another label says which repo a story changes, such as `repo/skali`. Each
+  repo of the project has one. A milestone cannot have labels: the repos of a
+  feature are those of its stories.
 - The board `Stories` shows them: Todo, In progress, To test, Done.
 - The other repos hold only code and pull requests. A pull request names its
   story with `For skali/plan#12`. It does not close it: a story is closed

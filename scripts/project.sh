@@ -42,8 +42,25 @@ protect_main() { # <project> <repo>
     api POST "/repos/$1/$2/branch_protections" '{"rule_name":"main","enable_push":false,"enable_force_push":false}'
 }
 
+# The labels of the stories in the plan. Exclusive: a story has one type and
+# changes one repo. A label that is there is left as it is.
+make_labels() { # <project>
+    local labels title color says
+    api GET "/repos/$1/plan/labels?limit=50"
+    labels=$(jq -r '.[].name' <<< "$reply")
+    api GET "/orgs/$1/repos?limit=50"
+    while IFS='|' read -r title color says; do
+        [[ -n "$title" ]] || continue # no repos yet
+        grep -qxF "$title" <<< "$labels" ||
+            api POST "/repos/$1/plan/labels" \
+                "{\"name\":\"$title\",\"color\":\"$color\",\"description\":\"$says\",\"exclusive\":true}"
+    done <<< $'type/story|#1a7f37|Something new or changed\ntype/bug|#cf222e|Something that does not work as it should\ntype/test|#8250df|A manual test, run by a person or a test session\n'"$(
+        jq -r '.[].name | select(. != "plan") | "repo/\(.)|#1f6feb|Stories that change this repo"' <<< "$reply"
+    )"
+}
+
 make_project() { # <name>
-    local name=$1 title color columns board labels says
+    local name=$1 title color columns board
     check_name project "$name"
     log_in
 
@@ -70,14 +87,7 @@ make_project() { # <name>
     api PATCH "/repos/$name/plan" '{"has_pull_requests":false,"has_wiki":false,"has_packages":false,"has_projects":false}'
     open_main "$name"
 
-    # what kind of story it is; exclusive: a story has one of them
-    api GET "/repos/$name/plan/labels?limit=50"
-    labels=$(jq -r '.[].name' <<< "$reply")
-    while IFS='|' read -r title color says; do
-        grep -qxF "$title" <<< "$labels" ||
-            api POST "/repos/$name/plan/labels" \
-                "{\"name\":\"$title\",\"color\":\"$color\",\"description\":\"$says\",\"exclusive\":true}"
-    done <<< $'type/story|#1a7f37|Something new or changed\ntype/bug|#cf222e|Something that does not work as it should\ntype/test|#8250df|A manual test, run by a person or a test session'
+    make_labels "$name"
 
     api GET "/orgs/$name/projects?limit=50"
     board=$(jq -r 'map(select(.title == "Stories"))[0].id // empty' <<< "$reply")
@@ -152,6 +162,7 @@ make_repo() { # <project> <name> [path or address to copy from]
         allow_rebase_explicit: false, allow_fast_forward_only_merge: false,
         default_merge_style: "squash", default_delete_branch_after_merge: true}')"
     protect_main "$project" "$name"
+    make_labels "$project"
 
     echo "Made $base/$project/$name"
     [[ -z "$from" ]] || echo "Copied main at $(git -C "$copy" log -1 --format='%h %s' main)"

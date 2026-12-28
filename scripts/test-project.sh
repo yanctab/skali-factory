@@ -48,6 +48,8 @@ expect "a repo that exists is not touched" refused "$(result scripts/project.sh 
 expect "a repo needs its project" refused "$(result scripts/project.sh repo nothing app)"
 
 project repo club site > /dev/null || true
+expect "each repo has a label for its stories, and the plan has none" "repo/app,repo/site true" \
+    "$(agent_api GET /repos/club/plan/labels | jq -r 'map(select(.name | startswith("repo/"))) | sort_by(.name) | "\(map(.name) | join(",")) \(all(.exclusive))"')"
 expect "a new repo has no release target" "" "$(agent_api GET /repos/club/site | jq -r .website)"
 
 file='{"message":"feat: change","content":"aGVq","branch":"main"'
@@ -59,12 +61,15 @@ expect "an agent cannot remove the protection of main" 403 \
 
 expect "but it can change the texts in the plan" 201 "$(agent_status POST /repos/club/plan/contents/features/F1.md "$file}")"
 expect "though not remove its history" 403 "$(agent_status DELETE /repos/club/plan/branches/main)"
+# as in a project from before the labels
+agent_api DELETE "/repos/club/plan/labels/$(agent_api GET /repos/club/plan/labels | jq '.[] | select(.name == "repo/site") | .id')"
 api_rule() { # as `just project` finds it in a project from before
     scripts/project.sh project club > /dev/null
     agent_api GET /repos/club/plan/branches/main | jq .user_can_push
 }
 expect "making the project again keeps it so" true "$(api_rule)"
-expect "and makes no label twice" 3 "$(agent_api GET /repos/club/plan/labels | jq length)"
+expect "and makes the label that is missing, none twice" "repo/app,repo/site,type/bug,type/story,type/test" \
+    "$(agent_api GET /repos/club/plan/labels | jq -r 'map(.name) | sort | join(",")')"
 
 # one round: a feature with a story in the plan, and its pull request in a repo
 feature=$(agent_api POST /repos/club/plan/milestones '{"title":"A feature"}' | jq .id)
