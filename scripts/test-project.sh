@@ -55,6 +55,14 @@ expect "an agent cannot change the release target" 403 \
 expect "an agent cannot remove the protection of main" 403 \
     "$(agent_status DELETE /repos/club/app/branch_protections/main)"
 
+expect "but it can change the texts in the plan" 201 "$(agent_status POST /repos/club/plan/contents/features/F1.md "$file}")"
+expect "though not remove its history" 403 "$(agent_status DELETE /repos/club/plan/branches/main)"
+api_rule() { # as `just project` finds it in a project from before
+    scripts/project.sh project club > /dev/null
+    agent_api GET /repos/club/plan/branches/main | jq .user_can_push
+}
+expect "making the project again keeps it so" true "$(api_rule)"
+
 # one round: a feature with a story in the plan, and its pull request in a repo
 feature=$(agent_api POST /repos/club/plan/milestones '{"title":"A feature"}' | jq .id)
 story=$(agent_api POST /repos/club/plan/issues "{\"title\":\"A story\",\"milestone\":$feature}" | jq .number)

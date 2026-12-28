@@ -72,7 +72,9 @@ expect "numbers in a text point to the new ones, not in code, and closed ones to
     "$(story .body Search | grep '^Part of')"
 expect "a text in a code block is kept" 1 "$(story .body Search | grep -c '^#12$')"
 expect "a feature points to its stories" "See #$reserve and [acme/app#3](https://github.com/acme/app/issues/3)." \
-    "$(features '.[] | select(.title == "Borrow a book") | .description' | grep '^See')"
+    "$(agent_api GET "/repos/club/plan/contents/features/F$prd.md" | jq -r '.content | @base64d' | grep '^See')"
+expect "its text is a file, and it links to that" "The PRD: [features/F$prd.md]($base/club/plan/src/branch/main/features/F$prd.md)" \
+    "$(features '.[] | select(.title == "Borrow a book") | .description' | head -n 1)"
 expect "what is a dependency now is not in the text" "## What to build,## Files" "$(story .body Search | grep '^## ' | paste -sd ,)"
 expect "the rest of the text is as it was" 'It "quotes" $HOME.' "$(story .body Reserve | grep quotes)"
 expect "a story by hand still says so" 1 "$(story .body Reserve | grep -c '^\*\*Type:\*\* HITL$')"

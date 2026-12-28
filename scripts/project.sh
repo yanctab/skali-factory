@@ -25,6 +25,17 @@ find_owner() {
     [[ "$owner" != *$'\n'* ]] || fail "There are several administrators. Say who owns the project: FACTORY_OWNER=<name> just project ..."
 }
 
+# The plan holds no code: the texts of its features are changed on main itself.
+# Its history stays, and main cannot be removed.
+open_main() { # <project>
+    local rule='"enable_push":true,"enable_force_push":false'
+    if exists "/repos/$1/plan/branch_protections/main"; then
+        api PATCH "/repos/$1/plan/branch_protections/main" "{$rule}"
+    else
+        api POST "/repos/$1/plan/branch_protections" "{\"rule_name\":\"main\",$rule}"
+    fi
+}
+
 # Only pull requests change main, each as one commit.
 protect_main() { # <project> <repo>
     exists "/repos/$1/$2/branch_protections/main" && return
@@ -57,7 +68,7 @@ make_project() { # <name>
         echo "Made its plan, for features and stories."
     fi
     api PATCH "/repos/$name/plan" '{"has_pull_requests":false,"has_wiki":false,"has_packages":false,"has_projects":false}'
-    protect_main "$name" plan
+    open_main "$name"
 
     api GET "/orgs/$name/projects?limit=50"
     board=$(jq -r 'map(select(.title == "Stories"))[0].id // empty' <<< "$reply")

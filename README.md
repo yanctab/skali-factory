@@ -92,13 +92,15 @@ just repo skali skali-factory ../skali-factory  # add a copy of an existing one
 A project is an organisation in Gitea:
 
 - `plan` is the repo with every feature (a milestone) and story (an issue).
-  They are in one place, so that a feature can span several repos.
+  They are in one place, so that a feature can span several repos. The text
+  of a feature is a file there, such as `features/F3.md`, so you can see what
+  changed and when. It is changed on `main` itself: `plan` holds no code.
 - The board `Stories` shows them: Todo, In progress, To test, Done.
 - The other repos hold only code and pull requests. A pull request names its
   story with `For skali/plan#12`. It does not close it: a story is closed
   when it has been tested.
 
-Only pull requests change `main`, each as one commit. Agents can write in
+In those, only pull requests change `main`, each as one commit. Agents can write in
 every repo of the project, but cannot change its settings.
 
 A copy takes `main` and its tags, not the other branches, issues or pull

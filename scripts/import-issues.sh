@@ -205,7 +205,17 @@ for number in $(todo '.[].number'); do
     if [[ "$kind" == story ]]; then
         send PATCH "repos/$plan/issues/$new" < "$work/text" > /dev/null
     else
-        send PATCH "repos/$plan/milestones/$id" < "$work/text" > /dev/null
+        # the text is a file, which has a history; the feature links to it
+        file=features/F$id.md
+        old=$(gt api "repos/$plan/contents/features" 2> /dev/null | jq -r --arg path "$file" '.[] | select(.path == $path) | .sha') || old=""
+        jq --arg sha "$old" --arg message "docs(plan): add F$id from $from" \
+            '{message: $message, branch: "main", content: (.description | @base64)} + if $sha == "" then {} else {sha: $sha} end' \
+            "$work/text" > "$work/file"
+        send "$([[ -n "$old" ]] && echo PUT || echo POST)" "repos/$plan/contents/$file" < "$work/file" > /dev/null
+        # the last line is how a later run knows it
+        jq -n --arg file "$file" --arg address "$GITEA_CLI_HOST/$plan/src/branch/main/$file" --arg from "$(item "$number" .from)" \
+            '{description: "The PRD: [\($file)](\($address))\n\n---\nImported from \($from)\n"}' |
+            send PATCH "repos/$plan/milestones/$id" > /dev/null
     fi
 done
 echo "Done: $GITEA_CLI_HOST/$plan/milestones"
