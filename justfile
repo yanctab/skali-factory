@@ -64,6 +64,11 @@ project name:
 repo project name from="":
     @scripts/project.sh repo "$@"
 
+# copy the open issues of a GitHub repo to a project's plan: shows them, and asks
+[positional-arguments]
+import-issues project from *yes:
+    @scripts/import-issues.sh "$@"
+
 # run Gitea's CLI as the agents' account, such as: just gt issue list -R skali/plan
 [positional-arguments]
 gt *args:

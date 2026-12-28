@@ -105,6 +105,29 @@ A copy takes `main` and its tags, not the other branches, issues or pull
 requests. Nothing is pushed anywhere: the address it came from is kept as
 the repo's website, to be used for releases.
 
+## Issues from GitHub
+
+```sh
+just backup                             # so that you can go back
+just import-issues skali yanctab/skali  # shows what it will make, and asks
+```
+
+It copies the open issues of a GitHub repo to the plan of a project. GitHub is
+only read, with your login of `gh`. Closed issues and pull requests stay
+there.
+
+- An issue titled `PRD: ...` becomes a feature.
+- An issue with that PRD under `## Parent` becomes one of its stories. Each
+  other one goes in the feature "Smaller fixes in <repo>".
+- An open issue under `## Blocked by` becomes a dependency, and comments are
+  copied with who wrote them and when.
+- The numbers change. A number in a text gets the new one, or a link to GitHub
+  when that issue stayed there. Each copy ends with the address it came from.
+- Each story gets the label `repo/<repo>`, since one plan covers several repos.
+
+Run it again to copy what is new on GitHub, or to finish one that was
+stopped. What you changed here since then is kept.
+
 ## Agents
 
 Agents work in Gitea in two ways, both as the same account:
