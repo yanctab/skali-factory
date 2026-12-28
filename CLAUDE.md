@@ -2,7 +2,9 @@
 
 The local software factory: a Gitea on the developer's machine that holds
 repos, features and stories, and an interface of our own on top of it. The
-README describes how it is used. GitHub is only for releases.
+README describes how it is used. GitHub gets a copy of `main` when the
+developer syncs it. How a repo makes a version of it is up to that repo, and
+never part of skali-factory.
 
 ## Always use the just recipes
 
@@ -52,8 +54,8 @@ They are in Gitea, in the project `skali`: features and stories in
 `skali/plan`, code and pull requests in `skali/skali-factory`.
 
 - Use `skali-work` for them, and `gt` for the rest. Never `gh`.
-- The remote `origin` is Gitea. Never push to `github`: that is a release,
-  and the developer makes those with `just release`.
+- The remote `origin` is Gitea. Never push to `github`: only the
+  developer brings work there, with `just sync`.
 - Never commit to `main`: a branch `<type>/<short-description>` and a pull
   request, which is squash-merged.
 - A merge does not close a story. It is closed when it has been tested.

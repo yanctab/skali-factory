@@ -37,12 +37,12 @@ git -C "$source_repo" branch unfinished
 git -C "$source_repo" remote add origin https://someone:secret@example.com/club/app.git
 
 output=$(project repo club app "$source_repo") || true
-expect "a login is left out of the release target" 0 "$(grep -c secret <<< "$output" || true)"
+expect "a login is left out of the address on GitHub" 0 "$(grep -c secret <<< "$output" || true)"
 expect "a copied repo has the same main" "$(git -C "$source_repo" rev-parse main)" \
     "$(agent_api GET /repos/club/app/branches/main | jq -r .commit.id)"
 expect "only main is copied" main "$(agent_api GET /repos/club/app/branches | jq -r 'map(.name) | join(",")')"
 expect "tags are copied" v1 "$(agent_api GET /repos/club/app/tags | jq -r 'map(.name) | join(",")')"
-expect "the release target is where it came from" https://example.com/club/app \
+expect "that address is where it came from" https://example.com/club/app \
     "$(agent_api GET /repos/club/app | jq -r .website)"
 expect "a repo that exists is not touched" refused "$(result scripts/project.sh repo club app "$source_repo")"
 expect "a repo needs its project" refused "$(result scripts/project.sh repo nothing app)"
@@ -50,11 +50,11 @@ expect "a repo needs its project" refused "$(result scripts/project.sh repo noth
 project repo club site > /dev/null || true
 expect "each repo has a label for its stories, and the plan has none" "repo/app,repo/site true" \
     "$(agent_api GET /repos/club/plan/labels | jq -r 'map(select(.name | startswith("repo/"))) | sort_by(.name) | "\(map(.name) | join(",")) \(all(.exclusive))"')"
-expect "a new repo has no release target" "" "$(agent_api GET /repos/club/site | jq -r .website)"
+expect "a new repo has no address on GitHub" "" "$(agent_api GET /repos/club/site | jq -r .website)"
 
 file='{"message":"feat: change","content":"aGVq","branch":"main"'
 expect "an agent cannot change main directly" 403 "$(agent_status POST /repos/club/app/contents/a.md "$file}")"
-expect "an agent cannot change the release target" 403 \
+expect "an agent cannot change the address on GitHub" 403 \
     "$(agent_status PATCH /repos/club/app '{"website":"https://example.com/elsewhere"}')"
 expect "an agent cannot remove the protection of main" 403 \
     "$(agent_status DELETE /repos/club/app/branch_protections/main)"

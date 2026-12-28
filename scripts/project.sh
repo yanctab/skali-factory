@@ -114,7 +114,7 @@ web_address() { # <git address>
 }
 
 make_repo() { # <project> <name> [path or address to copy from]
-    local project=$1 name=$2 from=${3:-} release='' copy branch
+    local project=$1 name=$2 from=${3:-} website='' copy branch
     check_name repo "$name"
     log_in
     exists "/orgs/$project" || fail "There is no project '$project'. Make it first: just project $project"
@@ -132,12 +132,12 @@ make_repo() { # <project> <name> [path or address to copy from]
         git clone --quiet --bare --single-branch --branch main "$from" "$copy" ||
             fail "Could not copy the branch main of $from."
         if [[ -d "$from" ]]; then
-            release=$(web_address "$(git -C "$from" remote get-url origin 2> /dev/null || true)")
+            website=$(web_address "$(git -C "$from" remote get-url origin 2> /dev/null || true)")
             branch=$(git -C "$from" rev-parse --verify --quiet refs/remotes/origin/main || true)
             [[ -z "$branch" || "$branch" == "$(git -C "$copy" rev-parse main)" ]] ||
                 fail "main in $from differs from its origin/main. Bring them together first."
         else
-            release=$(web_address "$from")
+            website=$(web_address "$from")
         fi
     fi
 
@@ -153,9 +153,9 @@ make_repo() { # <project> <name> [path or address to copy from]
             git -C "$copy" push --quiet "$base/$project/$name.git" main --tags
     fi
 
-    # Stories live in the plan. The website is the release target: only an
-    # administrator can change it, so an agent cannot send a release elsewhere.
-    api PATCH "/repos/$project/$name" "$(jq -n --arg website "$release" '{
+    # Stories live in the plan. The website is where the repo is on GitHub: only
+    # an administrator can change it, so an agent cannot send a sync elsewhere.
+    api PATCH "/repos/$project/$name" "$(jq -n --arg website "$website" '{
         website: $website, default_branch: "main",
         has_issues: false, has_projects: false, has_wiki: false,
         allow_squash_merge: true, allow_merge_commits: false, allow_rebase: false,
@@ -166,7 +166,7 @@ make_repo() { # <project> <name> [path or address to copy from]
 
     echo "Made $base/$project/$name"
     [[ -z "$from" ]] || echo "Copied main at $(git -C "$copy" log -1 --format='%h %s' main)"
-    echo "Release target: ${release:-none yet}"
+    echo "On GitHub: ${website:-not yet}"
 }
 
 case "${1:-}" in

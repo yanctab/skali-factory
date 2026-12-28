@@ -74,10 +74,10 @@ read-key project repo:
 import-issues project from *yes:
     @scripts/import-issues.sh "$@"
 
-# publish main of a repo and its tags to where it is released: shows what is new, and asks
+# bring main of a repo to GitHub: opens a pull request there, and run again puts it on main; asks each time
 [positional-arguments]
-release project repo:
-    @scripts/release.sh "$@"
+sync project repo:
+    @scripts/sync.sh "$@"
 
 # run Gitea's CLI as the agents' account, such as: just gt issue list -R skali/plan
 [positional-arguments]

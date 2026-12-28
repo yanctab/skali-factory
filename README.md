@@ -2,7 +2,7 @@
 
 The local software factory: a Gitea that holds the repos, features and
 stories, and, later, an interface of our own on top of it. Work happens
-here; GitHub is for releases.
+here; GitHub gets `main` when you sync it.
 
 ## Start
 
@@ -111,7 +111,7 @@ every repo of the project, but cannot change its settings.
 
 A copy takes `main` and its tags, not the other branches, issues or pull
 requests. Nothing is pushed anywhere: the address it came from is kept as
-the repo's website, to be used for releases.
+the repo's website, for [syncing to GitHub](#sync-to-github).
 
 ## Issues from GitHub
 
@@ -137,19 +137,20 @@ there.
 Run it again to copy what is new on GitHub, or to finish one that was
 stopped. What you changed here since then is kept.
 
-## Releases
+## Sync to GitHub
 
 ```sh
-just release skali skali-factory
+just sync skali skali-factory  # opens a pull request on GitHub
+just sync skali skali-factory  # again, when its checks have passed: on main
 ```
 
-It publishes `main` of a repo, and the tags in its history, to the address
-that is the repo's website in Gitea. Only an administrator can change that
-address. It shows what is new and asks first. Only a person can run it, in a
-terminal, and it pushes over SSH with your own key.
+It brings `main` of a repo, and the tags in its history, to GitHub: to the
+address that is the repo's website in Gitea. Only an administrator can change
+that address. Each run shows what it will do and asks first. Only a person can
+run it, in a terminal, and it works with your own SSH key and `gh`.
 
-- When a workflow in the repo runs on the branch `candidate`, the commit goes
-  there first. `main` follows when the checks passed, with `gh` to see that:
+- The pull request is a draft from the branch `candidate`. To have a workflow
+  check it, let it run on that branch:
 
   ```yaml
   on:
@@ -157,10 +158,18 @@ terminal, and it pushes over SSH with your own key.
       branches: [candidate]
   ```
 
+- **Do not merge it with GitHub's button.** That makes another commit of it, so
+  the next sync would not fit. The second run puts the same commit on `main`,
+  and GitHub then shows the pull request as merged.
+- When the checks failed, merge a fix here and run it again: it goes to the same
+  pull request.
 - Nothing there is overwritten: a commit or a tag that is only there stops the
-  release.
-- A submodule with a relative address, such as `../skali`, is released by
-  itself, and first.
+  sync.
+- A submodule with a relative address, such as `../skali`, is synced by itself,
+  and first.
+
+A sync is not a release. How a repo makes a version, and when, is up to that
+repo and its own recipes and workflows.
 
 ## Keys that only read
 
