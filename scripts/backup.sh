@@ -106,11 +106,14 @@ choose_folder() { # [folder]
     [[ "$folder" != "~" && "$folder" != "~/"* ]] || folder=$HOME${folder#\~}
     [[ "$folder" == /* ]] || fail "Give the whole path, starting with /."
     folder=${folder%/}
-    [[ -d "$folder" || -d "$(dirname "$folder")" ]] || fail "There is no folder $(dirname "$folder") to make it in."
 
-    # its drive, also when the folder itself is not made yet
+    # Its drive, also when the folder is not made yet: that of the nearest one
+    # above it. When another drive is not connected, that is the system's own,
+    # and the note below says so.
     answer=$folder
-    [[ -d "$answer" ]] || answer=$(dirname "$folder")
+    while [[ ! -d "$answer" ]]; do
+        answer=$(dirname "$answer")
+    done
     if [[ -n "$gitea" ]] && same_drive "$(drives_of "$answer")" "$gitea"; then
         echo "Note: $folder is on the same drive as Gitea's data. When it breaks, both are lost."
         if [[ "$asked" == yes ]]; then
@@ -118,7 +121,7 @@ choose_folder() { # [folder]
             [[ "$answer" == [yY]* ]] || fail "Nothing changed. Run it again to choose another folder."
         fi
     fi
-    (umask 077 && mkdir -p "$folder")
+    (umask 077 && mkdir -p "$folder") || fail "Could not make $folder."
     [[ -w "$folder" ]] || fail "You cannot write in $folder."
     set_setting FACTORY_BACKUP_DIR "$folder"
     echo "Backups go to $folder"

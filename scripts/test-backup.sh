@@ -63,12 +63,14 @@ expect "it suggests the other drives only" "  $far (5G free)" "$(grep '^  /' <<<
 expect "a folder on the same drive needs a yes" "1 " "$(grep -c 'same drive' <<< "$said") $(chosen)"
 choose "$near\ny\n" > /dev/null
 expect "with a yes it is used" "$near 700" "$(chosen) $(stat -c %a "$near")"
-expect "another drive needs no yes" 0 "$(choose "$far/backups\n" | grep -c 'same drive' || true)"
-expect "the new choice replaces the old, and the key stays" "$far/backups 1" \
+expect "another drive needs no yes, and folders on the way are made" 0 "$(choose "$far/new/backups\n" | grep -c 'same drive' || true)"
+expect "the new choice replaces the old, and the key stays" "$far/new/backups 1" \
     "$(chosen) $(grep -c '^GITEA_SECRET_KEY=.' "$settings/env")"
 expect "a path can be given at once" "$near" "$(choose "" "$near" > /dev/null; chosen)"
 expect "a path that is not whole is refused" "refused $near" "$(result choose "" here) $(chosen)"
-expect "a drive that is not there is refused" "refused $near" "$(result choose "" /no-such-drive/backups) $(chosen)"
+expect "a folder that cannot be made is refused" "refused $near" "$(result choose "" /proc/backups/new) $(chosen)"
+expect "a drive that is not connected shows as Gitea's drive" 1 \
+    "$(choose "$XDG_CONFIG_HOME/unplugged/backups\nn\n" | grep -c 'same drive')"
 
 expect "a chosen folder that is not there is refused" refused "$(result backup make)"
 mkdir "$FACTORY_BACKUP_DIR"
