@@ -45,6 +45,11 @@ project name:
 repo project name from="":
     @scripts/project.sh repo "$@"
 
+# run Gitea's CLI as the agents' account, such as: just gt issue list -R skali/plan
+[positional-arguments]
+gt *args:
+    @scripts/gitea.sh gt "$@"
+
 # check the scripts and the configuration files
 lint:
     @scripts/lint.sh
