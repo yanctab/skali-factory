@@ -108,7 +108,7 @@ jq -r --arg plan "$plan" --arg repo "${from#*/}" --slurpfile pulls "$work/pulls"
     | "", ($features[] | . as $f | "Feature" + line, ($all[] | select(.kind == "story" and .parent == $f.number) | "    Story" + line)),
     "", "\(map(select(.kind == "feature" and (.made.finished | not))) | length) feature(s) and \(map(select(.kind == "story" and (.made.finished | not))) | length) stories for \($plan), with the label repo/\($repo).",
     (if $pulls[0] != [] then "Open pull requests stay on GitHub: \($pulls[0] | map("#\(.number)") | join(", ")). Merge them first, or their stories are copied as not done." else empty end),
-    ([.[].labels[]] | unique | if . == [] then empty else "GitHub labels are not copied: \(join(", "))." end)
+    ([.[].labels[] | select(. != "bug")] | unique | if . == [] then empty else "Other GitHub labels are not copied: \(join(", "))." end)
 ' "$work/all"
 
 if [[ "$sure" != --yes ]]; then
@@ -119,7 +119,11 @@ fi
 
 # --- first make them all, so that every number is known ---
 
-label=$(pages "repos/$plan/labels" | jq --arg name "repo/${from#*/}" 'map(select(.name == $name))[0].id // empty')
+labels=$(pages "repos/$plan/labels")
+types=$(jq 'map(select(.name | startswith("type/")) | {key: .name, value: .id}) | from_entries' <<< "$labels")
+jq -e 'has("type/story") and has("type/bug")' <<< "$types" > /dev/null ||
+    fail "The plan of $project has no labels for the type of a story. Run just project $project."
+label=$(jq --arg name "repo/${from#*/}" 'map(select(.name == $name))[0].id // empty' <<< "$labels")
 [[ -n "$label" ]] || label=$(jq -n --arg name "repo/${from#*/}" \
     '{name: $name, color: "#1f6feb", exclusive: true, description: "Stories that change this repo"}' |
     send POST "repos/$plan/labels" | jq .id)
@@ -145,7 +149,8 @@ for number in $(jq -r '.[] | select(.kind == "feature" and .made == null) | .num
 done
 for number in $(jq -r '.[] | select(.kind == "story" and .made == null) | .number' "$work/all"); do
     feature=$(item "$(item "$number" .parent)" .made.id)
-    item "$number" "{title, body: (.body + $unfinished), milestone: $feature, labels: [$label]}" |
+    item "$number" "{title, body: (.body + $unfinished), milestone: $feature,
+        labels: [$label, ($types)[if .labels | index(\"bug\") then \"type/bug\" else \"type/story\" end]]}" |
         send POST "repos/$plan/issues" > "$work/reply"
     remember "$number" < "$work/reply"
     echo "  #$number is story $(jq .number "$work/reply")"

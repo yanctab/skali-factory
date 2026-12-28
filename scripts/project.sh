@@ -43,7 +43,7 @@ protect_main() { # <project> <repo>
 }
 
 make_project() { # <name>
-    local name=$1 title color columns board
+    local name=$1 title color columns board labels says
     check_name project "$name"
     log_in
 
@@ -69,6 +69,15 @@ make_project() { # <name>
     fi
     api PATCH "/repos/$name/plan" '{"has_pull_requests":false,"has_wiki":false,"has_packages":false,"has_projects":false}'
     open_main "$name"
+
+    # what kind of story it is; exclusive: a story has one of them
+    api GET "/repos/$name/plan/labels?limit=50"
+    labels=$(jq -r '.[].name' <<< "$reply")
+    while IFS='|' read -r title color says; do
+        grep -qxF "$title" <<< "$labels" ||
+            api POST "/repos/$name/plan/labels" \
+                "{\"name\":\"$title\",\"color\":\"$color\",\"description\":\"$says\",\"exclusive\":true}"
+    done <<< $'type/story|#1a7f37|Something new or changed\ntype/bug|#cf222e|Something that does not work as it should\ntype/test|#8250df|A check of finished work; it builds nothing'
 
     api GET "/orgs/$name/projects?limit=50"
     board=$(jq -r 'map(select(.title == "Stories"))[0].id // empty' <<< "$reply")

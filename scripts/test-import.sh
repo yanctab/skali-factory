@@ -23,7 +23,7 @@ chmod +x "$hub/bin/gh"
 
 issue() { # <number> <title> <body> [comments]
     jq -n --argjson n "$1" --arg title "$2" --arg body "$3" --argjson comments "${4:-[]}" \
-        '{number: $n, title: $title, body: $body, comments: $comments, labels: [{name: "bug"}]}'
+        '{number: $n, title: $title, body: $body, comments: $comments, labels: [{name: (if $n == 14 then "bug" else "question" end)}]}'
 }
 {
     issue 10 "PRD: Borrow a book" $'## Problem Statement\r\n\r\nSee #12 and #3.\r\n\r\n## Solution\r\n\r\nShelves.'
@@ -57,14 +57,15 @@ agent_api POST /repos/club/plan/issues '{"title":"Before"}' > /dev/null
 said=$(import club acme/app)
 expect "it shows the features and their stories" 1 \
     "$(grep -A 2 '^Feature  #10  Borrow a book$' <<< "$said" | grep -c '^    Story  #12  Reserve  \[by hand\]  \[after #11\]$')"
-expect "and what stays behind" "1 1" "$(grep -c 'stay on GitHub: #40' <<< "$said") $(grep -c 'not copied: bug' <<< "$said")"
+expect "and what stays behind" "1 1" "$(grep -c 'stay on GitHub: #40' <<< "$said") $(grep -c 'not copied: question$\|not copied: question\.' <<< "$said")"
 expect "nothing is made without a yes" "1 0" "$(agent_api GET /repos/club/plan/issues | jq length) $(features length)"
 
 import club acme/app --yes > "$hub/said" || cat "$hub/said"
 expect "the PRD and the loose ones are features" "Smaller fixes in app,Borrow a book" "$(features 'map(.title) | join(",")')"
 expect "each story is in its feature" "Borrow a book,Borrow a book,Smaller fixes in app,Smaller fixes in app" \
     "$(for t in Search Reserve "Under a closed one" "By itself"; do story .milestone.title "$t"; done | paste -sd ,)"
-expect "with the label of its repo" "repo/app" "$(story '.labels | map(.name) | join(",")' Search)"
+expect "with the labels of its repo and its type" "repo/app,type/story" "$(story '.labels | map(.name) | sort | join(",")' Search)"
+expect "a bug is a bug" "repo/app,type/bug" "$(story '.labels | map(.name) | sort | join(",")' "By itself")"
 prd=$(features '.[] | select(.title == "Borrow a book") | .id')
 search=$(story .number Search) reserve=$(story .number Reserve)
 expect "numbers in a text point to the new ones, not in code, and closed ones to GitHub" \

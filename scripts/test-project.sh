@@ -23,6 +23,8 @@ expect "agents see the plan" 200 "$(agent_status GET /repos/club/plan)"
 board=$(agent_api GET /orgs/club/projects | jq '.[0].id')
 expect "the board has its columns" "Todo,In progress,To test,Done" \
     "$(agent_api GET "/orgs/club/projects/$board/columns" | jq -r 'map(.title) | join(",")')"
+expect "a story is one of three types" "type/bug,type/story,type/test true" \
+    "$(agent_api GET /repos/club/plan/labels | jq -r 'sort_by(.name) | "\(map(.name) | join(",")) \(all(.exclusive))"')"
 
 # a repo to copy, with a branch that must stay behind and a login in its address
 source_repo=$XDG_CONFIG_HOME/source
@@ -62,6 +64,7 @@ api_rule() { # as `just project` finds it in a project from before
     agent_api GET /repos/club/plan/branches/main | jq .user_can_push
 }
 expect "making the project again keeps it so" true "$(api_rule)"
+expect "and makes no label twice" 3 "$(agent_api GET /repos/club/plan/labels | jq length)"
 
 # one round: a feature with a story in the plan, and its pull request in a repo
 feature=$(agent_api POST /repos/club/plan/milestones '{"title":"A feature"}' | jq .id)

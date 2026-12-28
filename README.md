@@ -95,6 +95,8 @@ A project is an organisation in Gitea:
   They are in one place, so that a feature can span several repos. The text
   of a feature is a file there, such as `features/F3.md`, so you can see what
   changed and when. It is changed on `main` itself: `plan` holds no code.
+- A label says what a story is: `type/story` for something new or changed,
+  `type/bug` for a fault, `type/test` for a check of finished work.
 - The board `Stories` shows them: Todo, In progress, To test, Done.
 - The other repos hold only code and pull requests. A pull request names its
   story with `For skali/plan#12`. It does not close it: a story is closed
@@ -125,7 +127,8 @@ there.
   copied with who wrote them and when.
 - The numbers change. A number in a text gets the new one, or a link to GitHub
   when that issue stayed there. Each copy ends with the address it came from.
-- Each story gets the label `repo/<repo>`, since one plan covers several repos.
+- Each story gets the label `repo/<repo>`, since one plan covers several repos,
+  and `type/bug` when it had the label `bug`, else `type/story`.
 
 Run it again to copy what is new on GitHub, or to finish one that was
 stopped. What you changed here since then is kept.
