@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # Brings main of a repo, and its tags, to GitHub.
-#   sync.sh <project> <repo>
+#   sync.sh <project> <repo>                  shows what it will do, and asks
+#   sync.sh <project> <repo> --open           only step 1, and waits for the checks
+#   sync.sh <project> <repo> --main <commit>  only step 2, for that commit
 #
 # The address is the website of the repo in Gitea, which only an administrator
-# can change. It takes two runs, and each shows what it will do and asks:
+# can change. It takes two steps:
 #   1. main goes to the branch "candidate" there, with a draft pull request, so
 #      that the checks of the repo run
 #   2. when they have passed, that same commit goes to main there
@@ -12,7 +14,8 @@
 #
 # What GitHub does with it, such as making a version, is up to the repo.
 #
-# Only a person syncs: it needs a terminal, which Claude sessions do not have.
+# Without --open or --main it needs a person at a terminal. Those two are for the
+# session that orchestrates: --main only after the developer's yes.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/lib.sh
@@ -23,7 +26,13 @@ fail() {
 }
 
 project=${1:?give the project} repo=${2:?give the name of the repo}
-[[ -t 0 ]] || fail "A person syncs: run it in a terminal."
+step=${3:-} approved=${4:-}
+case "$step" in
+    '') [[ -t 0 ]] || fail "This asks before each step: run it in a terminal, or say --open or --main <commit>." ;;
+    --open) ;;
+    --main) [[ "$approved" =~ ^[0-9a-f]{7,40}$ ]] || fail "Give the commit that was approved: --main <commit>" ;;
+    *) fail "Unknown: $step. It is --open or --main <commit>." ;;
+esac
 has_gt || fail "gt, Gitea's CLI, is missing. Install it with just setup."
 command -v gh > /dev/null 2>&1 || fail "gh, GitHub's CLI, is missing: https://cli.github.com"
 GITEA_CLI_HOST=$(url skali-gitea gitea 3000)
@@ -49,6 +58,7 @@ new=$(in_copy rev-parse main)
 
 ask() { # <question>
     local answer
+    [[ -z "$step" ]] || return 0
     read -r -p "$1 [y/N] " answer || answer=n
     [[ "$answer" == [yY]* ]] || { echo "Nothing was changed on GitHub."; exit 0; }
 }
@@ -140,13 +150,33 @@ checks_of() { # <commit>: none, missing, running, passed or failed
         else "failed" end' <<< "$runs"
 }
 
+# Waits until the checks of a commit have ended. They take a moment to start.
+wait_for_checks() { # <commit>
+    local runs="" run pause=${SYNC_SECONDS:-10}
+    for _ in $(seq 12); do
+        runs=$(gh run list -R "$there" --branch "$branch" --commit "$1" --json databaseId --jq '.[].databaseId') || return 1
+        [[ -z "$runs" ]] || break
+        sleep "$pause"
+    done
+    for run in $runs; do
+        # how it ended is read afterwards
+        gh run watch "$run" -R "$there" --interval 60 > /dev/null 2>&1 || true
+    done
+}
+
 pull="" waiting=$(is_there "refs/heads/$branch")
 if [[ -n "$waiting" ]]; then
     pull=$(gh pr list -R "$there" --head "$branch" --base main --state open --json url --jq '.[0].url // empty') ||
         fail "gh cannot read the pull requests of $there."
 fi
 if [[ -n "$pull" && "$waiting" != "$old" ]] && in_copy merge-base --is-ancestor "$waiting" main 2> /dev/null; then
+    [[ "$step" != --main || "$waiting" == "$approved"* ]] ||
+        fail "The pull request is at ${waiting:0:7} now, not at the approved $approved. Ask again."
     checks=$(checks_of "$waiting") || fail "gh cannot read the checks of $there."
+    if [[ "$step" == --open && "$checks" =~ ^(running|missing)$ ]]; then
+        wait_for_checks "$waiting" || fail "gh cannot read the checks of $there."
+        checks=$(checks_of "$waiting") || fail "gh cannot read the checks of $there."
+    fi
     echo "The pull request: $pull"
     case "$checks" in
         passed | none)
@@ -155,25 +185,31 @@ if [[ -n "$pull" && "$waiting" != "$old" ]] && in_copy merge-base --is-ancestor 
             modules_are_there "$waiting"
             find_tags "$waiting"
             show "$waiting"
+            if [[ "$step" == --open ]]; then
+                echo "It can go to main after the developer's yes: --main ${waiting:0:12}"
+                exit 0
+            fi
             ask "Put it on main on GitHub?"
             put_on_main "$waiting"
             [[ "$waiting" == "$new" ]] || echo "There is more since then. Run this again for that."
             exit 0
             ;;
         running)
+            [[ "$step" != --main ]] || fail "Its checks are still running."
             echo "Its checks are still running. Run this again when they are done."
             exit 0
             ;;
         failed) problem="Its checks failed: $site/actions" ;;
         *) problem="Its checks have not started: $site/actions" ;;
     esac
-    [[ "$waiting" != "$new" ]] || fail "$problem"
+    [[ "$waiting" != "$new" && "$step" != --main ]] || fail "$problem"
     echo "$problem"
     echo "There is more since then, which can be added to it."
 fi
 
 # --- or open one ---
 
+[[ "$step" != --main ]] || fail "There is no open pull request to put on main."
 find_tags "$new"
 if [[ "$old" == "$new" && ${#tags[@]} -eq 0 ]]; then
     echo "$site has everything already."
@@ -184,6 +220,7 @@ echo "New for $site:"
 show "$new"
 if [[ -z "$old" || "$old" == "$new" ]]; then
     # nothing to compare in a pull request
+    [[ -z "$step" ]] || fail "This goes to GitHub without a pull request, so the developer does it in a terminal: just sync $project $repo"
     ask "Put it on GitHub?"
     put_on_main "$new"
     exit 0
@@ -214,7 +251,20 @@ if [[ -z "$pull" ]]; then
         fail "The branch $branch is on GitHub, but its pull request could not be opened. Run this again."
 fi
 echo "The pull request: $pull"
-if expects_checks main; then
+if [[ "$step" == --open ]]; then
+    if expects_checks main; then
+        wait_for_checks "$new" || fail "gh cannot read the checks of $there."
+        checks=$(checks_of "$new") || fail "gh cannot read the checks of $there."
+        case "$checks" in
+            passed) echo "Its checks have passed." ;;
+            failed) fail "Its checks failed: $site/actions" ;;
+            *) fail "Its checks have not ended: $site/actions" ;;
+        esac
+    else
+        echo "This repo has no checks on GitHub."
+    fi
+    echo "It can go to main after the developer's yes: --main ${new:0:12}"
+elif expects_checks main; then
     echo "Its checks run now. When they have passed, run this again to put it on main."
 else
     echo "This repo has no checks on GitHub. Run this again to put it on main."

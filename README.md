@@ -146,8 +146,14 @@ just sync skali skali-factory  # again, when its checks have passed: on main
 
 It brings `main` of a repo, and the tags in its history, to GitHub: to the
 address that is the repo's website in Gitea. Only an administrator can change
-that address. Each run shows what it will do and asks first. Only a person can
-run it, in a terminal, and it works with your own SSH key and `gh`.
+that address. Each run shows what it will do and asks first. It works with your
+own SSH key and `gh`, so on GitHub it is you who did it.
+
+The Claude session that orchestrates can do the same without a terminal:
+`--open` opens the pull request and waits for its checks, and
+`--main <commit>` puts that commit on `main`, after your yes. The plugin's hook
+refuses it to other sessions, and has Claude Code ask you before `--main`. That
+prevents mistakes; it is no lock, since every session runs as you.
 
 - The pull request is a draft from the branch `candidate`. To have a workflow
   check it, let it run on that branch:

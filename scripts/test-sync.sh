@@ -8,7 +8,7 @@ own_gitea sync "${FACTORY_SYNC_PORT:-20000}"
 # settings that a Claude session gives git
 unset GIT_CONFIG_COUNT
 hub=$XDG_CONFIG_HOME/github
-export hub
+export hub SYNC_SECONDS=0
 mkdir -p "$hub/bin"
 # The file "checks" holds the runs, and "pull" the open pull request. One is
 # open until its commit is on main, as on GitHub.
@@ -16,7 +16,11 @@ cat > "$hub/bin/gh" << 'STUB'
 #!/bin/bash
 echo "$*" >> "$hub/calls"
 case "$1 $2" in
-    "run list") cat "$hub/checks" ;;
+    "run list")
+        [[ "$*" == *databaseId* ]] || exec cat "$hub/checks"
+        [[ "$(< "$hub/checks")" == '[]' ]] || echo 7
+        ;;
+    "run watch") cp "$hub/after" "$hub/checks" ;;
     "pr list") cat "$hub/pull" 2> /dev/null || true ;;
     "pr create")
         [[ ! -e "$hub/no-pull" ]] || exit 1
@@ -127,6 +131,34 @@ rm "$hub/pull"
 sync y app > /dev/null
 sync y app > /dev/null
 expect "and then the rest" "$(here app)" "$(there app main)"
+rm "$hub/pull"
+
+# as the session that orchestrates, without a terminal
+session() { # <step...>
+    PATH="$hub/bin:$PATH" scripts/sync.sh club app "$@" < /dev/null > "$hub/said" 2>&1
+}
+change app five.txt
+before=$(there app main) first=$(here app)
+checks completed success && mv "$hub/checks" "$hub/after"
+checks in_progress ""
+expect "a session opens one, and waits for its checks" "done 1 $before $first" \
+    "$(result session --open) $(grep -c "after the developer's yes: --main ${first:0:12}" "$hub/said") $(there app main) $(there app candidate)"
+expect "opening it again changes nothing" "done $before" "$(result session --open) $(there app main)"
+expect "it cannot put another commit on main" "refused refused $before" \
+    "$(result session --main "${before:0:12}") $(result session --main) $(there app main)"
+checks completed failure
+expect "nor one whose checks failed" "refused $before" "$(result session --main "$first") $(there app main)"
+checks completed success
+expect "but the approved one it can" "done $first none" \
+    "$(result session --main "${first:0:12}") $(there app main) $(there app candidate)"
+rm "$hub/pull"
+expect "with nothing open there is nothing to put on main" refused "$(result session --main "$first")"
+change app six.txt
+checks in_progress "" && cp "$hub/checks" "$hub/now"
+checks completed failure && mv "$hub/checks" "$hub/after" && mv "$hub/now" "$hub/checks"
+expect "it hears that the checks failed" "refused 1" "$(result session --open) $(grep -c 'checks failed' "$hub/said")"
+checks completed success
+session --main "$(here app)"
 rm "$hub/pull"
 
 # a submodule that is synced by itself

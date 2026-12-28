@@ -54,8 +54,9 @@ They are in Gitea, in the project `skali`: features and stories in
 `skali/plan`, code and pull requests in `skali/skali-factory`.
 
 - Use `skali-work` for them, and `gt` for the rest. Never `gh`.
-- The remote `origin` is Gitea. Never push to `github`: only the
-  developer brings work there, with `just sync`.
+- The remote `origin` is Gitea. Never push to `github`: work
+  gets there with `just sync`, which only the developer and the session that
+  orchestrates run.
 - Never commit to `main`: a branch `<type>/<short-description>` and a pull
   request, which is squash-merged.
 - A merge does not close a story. It is closed when it has been tested.

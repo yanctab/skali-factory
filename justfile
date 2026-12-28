@@ -76,7 +76,7 @@ import-issues project from *yes:
 
 # bring main of a repo to GitHub: opens a pull request there, and run again puts it on main; asks each time
 [positional-arguments]
-sync project repo:
+sync project repo *step:
     @scripts/sync.sh "$@"
 
 # run Gitea's CLI as the agents' account, such as: just gt issue list -R skali/plan
