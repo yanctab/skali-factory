@@ -153,6 +153,14 @@ terminal, and it pushes over SSH with your own key.
 - A submodule with a relative address, such as `../skali`, is released by
   itself, and first.
 
+## Keys that only read
+
+`just read-key <project> <repo>` makes an SSH key that can read one repo and
+nothing else, for a program that follows it. The key is in
+`~/.config/skali-factory/read-keys/<project>-<repo>/`, with a `known_hosts`
+for a program that reaches Gitea as `skali-gitea` in a Docker network. What
+the program does with them is up to the project.
+
 ## Agents
 
 Agents work in Gitea in two ways, both as the same account:

@@ -64,6 +64,11 @@ project name:
 repo project name from="":
     @scripts/project.sh repo "$@"
 
+# make a key that can only read one repo, for a program that follows it
+[positional-arguments]
+read-key project repo:
+    @scripts/read-key.sh "$@"
+
 # copy the open issues of a GitHub repo to a project's plan: shows them, and asks
 [positional-arguments]
 import-issues project from *yes:
