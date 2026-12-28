@@ -55,6 +55,16 @@ replace_agent_token() {
     done
 }
 
+log_in_gt() {
+    if ! has_gt; then
+        echo "gt, Gitea's CLI, is missing. Install it with just setup, then run just dev again." >&2
+        return
+    fi
+    mkdir -p "$GITEA_CLI_CONFIG_DIR"
+    gt auth login --host "$(url skali-gitea gitea 3000)" --with-token \
+        --credential-store file --yes < "$token_file"
+}
+
 # The agents' account is no administrator.
 ensure_agent() {
     if ! compose exec -T gitea gitea admin user list | awk '{print $2}' | grep -qx "$agent"; then
@@ -86,6 +96,7 @@ case "${1:-}" in
         ensure_secret_key
         compose up --detach --wait --wait-timeout 90
         ensure_agent
+        log_in_gt
         echo "Gitea: $(url skali-gitea gitea 3000)"
         echo "MCP:   $(url skali-gitea-mcp mcp 8080)/mcp"
         ;;
@@ -106,9 +117,15 @@ case "${1:-}" in
         ;;
     agent-token)
         replace_agent_token
+        log_in_gt
+        ;;
+    gt)
+        shift
+        has_gt || { echo "gt, Gitea's CLI, is missing. Install it with just setup." >&2; exit 1; }
+        exec gt "$@"
         ;;
     *)
-        echo "usage: $0 start|stop|status|logs|admin <name>|agent-token" >&2
+        echo "usage: $0 start|stop|status|logs|admin <name>|agent-token|gt <arguments>" >&2
         exit 2
         ;;
 esac

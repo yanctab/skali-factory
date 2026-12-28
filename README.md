@@ -46,6 +46,13 @@ the repo's website, to be used for releases.
 
 ## Agents
 
+Agents work in Gitea in two ways, both as the same account:
+
+- `gt`, Gitea's CLI, for everything that skills and scripts do. `just gt`
+  runs it with the agents' login: `just gt issue list -R skali/plan`. That
+  login is in `~/.config/skali-factory/gt`, apart from one of your own.
+- The MCP server, for sessions that look around or change something once.
+
 `just dev` also makes an account named `agent` in Gitea, which is no
 administrator, and keeps its token in `~/.config/skali-factory/agent-token`.
 It sees only the repos it is given access to: put it in a team of the

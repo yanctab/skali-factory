@@ -8,6 +8,14 @@ env_file=$config_dir/env
 # the account that the Claude sessions use
 agent=agent
 
+# Gitea's CLI, logged in as that account and apart from a login of your own
+export GITEA_CLI_CONFIG_DIR=$config_dir/gt
+export GITEA_CLI_NO_UPDATE_NOTIFIER=1
+# another tool, Graphite, has a program with the same name
+has_gt() {
+    gt --version 2> /dev/null | grep -q '^https://gitea.com/gitea/cli/'
+}
+
 compose() {
     docker compose --env-file "$env_file" -f gitea/compose.yaml "$@"
 }
