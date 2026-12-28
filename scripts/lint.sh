@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Checks the scripts and the configuration files, without starting anything.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+errors=0
+check() { # <name> <command...>
+    local name=$1 output
+    shift
+    if output=$("$@" 2>&1); then
+        echo "ok   $name"
+    else
+        echo "FAIL $name"
+        echo "$output"
+        errors=$((errors + 1))
+    fi
+}
+
+only_local_ports() {
+    GITEA_SECRET_KEY=lint docker compose -f gitea/compose.yaml config --format json |
+        jq -e '[.services[].ports[]?] | length > 0 and all(.host_ip == "127.0.0.1")'
+}
+
+for f in scripts/*.sh; do
+    check "syntax $f" bash -n "$f"
+    check "executable $f" test -x "$f"
+done
+for f in .claude/settings.json .mcp.json; do
+    check "json $f" jq . "$f"
+done
+check "justfile" just --summary
+check "compose file, reachable from this machine only" only_local_ports
+
+if [[ $errors -ne 0 ]]; then
+    echo "$errors lint problem(s)."
+    exit 1
+fi
+echo "Lint passed."

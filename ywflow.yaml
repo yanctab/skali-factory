@@ -1,0 +1,106 @@
+# Configuration for the ywflow tool: the workflows of this repo, run with
+# the skali plugin. `ywflow --help` lists them.
+
+context:
+  planning_model: claude-opus-5-5
+  execute_model: claude-sonnet-5-5
+  project_dir: ${cwd}
+  plugin: skali
+
+cli:
+  command: claude
+
+# `ywflow setup` runs the repo's own setup.
+setup:
+  setup:
+    script: "just setup"
+    description: "Install the tools needed to work on this repo"
+
+workflow:
+  session:
+    description: "A deep dive interactive planning session producing a PRD and its slices"
+    args:
+      - name: description
+        accepts:
+          - string
+        required: true
+        help: "A short description to get the interactive planning session going"
+    cli:
+      args:
+        - --model
+        - ${planning_model}
+        - --worktree
+        - --permission-mode
+        - auto
+      prompt: "/${plugin}:planning-session ${description}"
+
+  execute:
+    description: "Execute a single implementation slice"
+    args:
+      - name: issue
+        accepts:
+          - url
+        required: true
+        help: "GitHub issue URL for the slice to implement"
+    cli:
+      args:
+        - --model
+        - ${execute_model}
+        - --worktree
+        - --permission-mode
+        - auto
+      prompt: "/${plugin}:execute ${issue}"
+
+  # The sessions that work together: start each one in a shell of its own.
+  # The order does not matter, see the skali plugin's README.
+  orchestrator:
+    description: "Keep track of the open PRDs and give work to the workers and the tester"
+    cli:
+      args:
+        - --model
+        - ${planning_model}
+        - --name
+        - orchestrator
+        - --permission-mode
+        - auto
+      prompt: "/${plugin}:orchestrate"
+
+  worker:
+    description: "A session that the orchestrator gives a PRD or an issue to"
+    args:
+      - name: name
+        accepts:
+          - string
+        required: true
+        help: "The session's name, such as worker-1; it is also the name of its worktree"
+    cli:
+      args:
+        - --model
+        - ${planning_model}
+        - --name
+        - ${name}
+        - --worktree
+        - ${name}
+        - --permission-mode
+        - auto
+      prompt: "/${plugin}:worker"
+
+  tester:
+    description: "A session that tries finished work in a browser and on the command line"
+    args:
+      - name: name
+        accepts:
+          - string
+        required: true
+        help: "The session's name, such as tester-1; it is also the name of its worktree"
+    cli:
+      args:
+        - --model
+        - ${planning_model}
+        - --name
+        - ${name}
+        - --worktree
+        - ${name}
+        - --permission-mode
+        - auto
+      prompt: "/${plugin}:tester wait for what the orchestrating session sends"
