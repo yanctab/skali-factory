@@ -13,7 +13,7 @@ just admin <name>  # create your login, the first time
 just stop          # stop it; the data is kept
 ```
 
-Gitea is at http://localhost:3000. Only this machine can reach it, and
+Gitea is at http://skali-gitea.localhost:3000. Only this machine can reach it, and
 nobody can register an account.
 
 The data is in the Docker volumes `skali-factory_data` and
@@ -34,7 +34,7 @@ the token has leaked, `just agent-token` makes a new one and removes the old.
 Open Claude sessions then need `/mcp` to connect again.
 
 Claude sessions in this repo reach Gitea through the MCP server at
-http://localhost:3001/mcp: `.mcp.json` names it, and `scripts/mcp-headers.sh`
+http://skali-gitea-mcp.localhost:3001/mcp: `.mcp.json` names it, and `scripts/mcp-headers.sh`
 gives it the token. Claude Code asks once whether to trust it.
 
 `just --list` shows every recipe, and `ywflow --help` the workflows.

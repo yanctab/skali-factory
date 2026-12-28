@@ -27,8 +27,10 @@ compose() {
     docker compose --env-file "$env_file" -f gitea/compose.yaml "$@"
 }
 
-url() { # <service> <port in the container>
-    echo "http://$(compose port "$1" "$2" | sed 's/127.0.0.1/localhost/')"
+url() { # <name> <service> <port in the container>
+    local address
+    address=$(compose port "$2" "$3")
+    echo "http://$1.localhost:${address##*:}"
 }
 
 random_key() {
@@ -60,7 +62,7 @@ replace_agent_token() {
     new_agent_token "$name"
     api() { # <method> <path>
         curl --fail --silent --show-error --max-time 10 --request "$1" \
-            --config - "$(url gitea 3000)/api/v1/users/$agent/tokens$2" <<< "user = \"$agent:$password\""
+            --config - "$(url skali-gitea gitea 3000)/api/v1/users/$agent/tokens$2" <<< "user = \"$agent:$password\""
     }
     tokens=$(api GET '?limit=50')
     for id in $(jq --arg name "$name" '.[] | select(.name != $name) | .id' <<< "$tokens"); do
@@ -87,8 +89,8 @@ case "${1:-}" in
         ensure_secret_key
         compose up --detach --wait --wait-timeout 90
         ensure_agent
-        echo "Gitea: $(url gitea 3000)"
-        echo "MCP:   $(url mcp 8080)/mcp"
+        echo "Gitea: $(url skali-gitea gitea 3000)"
+        echo "MCP:   $(url skali-gitea-mcp mcp 8080)/mcp"
         ;;
     stop)
         compose down

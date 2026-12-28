@@ -12,7 +12,7 @@ list:
 setup:
     @scripts/setup.sh
 
-# start Gitea (http://localhost:3000) and its MCP server on this machine
+# start Gitea (http://skali-gitea.localhost:3000) and its MCP server on this machine
 dev:
     @scripts/gitea.sh start
 

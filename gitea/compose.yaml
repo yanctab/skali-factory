@@ -8,10 +8,10 @@ services:
     image: docker.gitea.com/gitea:28.5.0-rootless
     restart: unless-stopped
     environment:
-      GITEA__server__ROOT_URL: http://localhost:${FACTORY_HTTP_PORT:-3000}/
+      GITEA__server__ROOT_URL: http://skali-gitea.localhost:${FACTORY_HTTP_PORT:-3000}/
       # links that agents get over MCP must open in a browser too
       GITEA__server__PUBLIC_URL_DETECTION: never
-      GITEA__server__SSH_DOMAIN: localhost
+      GITEA__server__SSH_DOMAIN: skali-gitea.localhost
       GITEA__server__SSH_PORT: ${FACTORY_SSH_PORT:-2222}
       GITEA__server__OFFLINE_MODE: "true"
       GITEA__database__DB_TYPE: sqlite3

@@ -9,7 +9,8 @@ export FACTORY_HTTP_PORT=${FACTORY_TEST_HTTP_PORT:-13000}
 export FACTORY_SSH_PORT=${FACTORY_TEST_SSH_PORT:-12222}
 export FACTORY_MCP_PORT=${FACTORY_TEST_MCP_PORT:-13001}
 export GITEA_SECRET_KEY=only-for-the-test
-base=http://localhost:$FACTORY_HTTP_PORT
+base=http://skali-gitea.localhost:$FACTORY_HTTP_PORT
+mcp=http://skali-gitea-mcp.localhost:$FACTORY_MCP_PORT/mcp
 
 compose() {
     docker compose --env-file /dev/null -p "$project" -f gitea/compose.yaml "$@"
@@ -46,19 +47,19 @@ expect "a project can be created" 201 "$(http_status "${login[@]}" -H 'Content-T
 mcp_status() { # <token>
     http_status -H "Authorization: Bearer $1" -H 'Content-Type: application/json' \
         -H 'Accept: application/json, text/event-stream' \
-        -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' "http://localhost:$FACTORY_MCP_PORT/mcp"
+        -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' "$mcp"
 }
 mcp_call() { # <token> <tool> <arguments>
     curl --silent --max-time 10 -H "Authorization: Bearer $1" -H 'Content-Type: application/json' \
         -H 'Accept: application/json, text/event-stream' \
         -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"$2\",\"arguments\":$3}}" \
-        "http://localhost:$FACTORY_MCP_PORT/mcp" | sed 's/^data: //' | grep '^{' || true
+        "$mcp" | sed 's/^data: //' | grep '^{' || true
 }
 mcp_call_status() { # <token>
     http_status -H "Authorization: Bearer $1" -H 'Content-Type: application/json' \
         -H 'Accept: application/json, text/event-stream' \
         -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_me","arguments":{}}}' \
-        "http://localhost:$FACTORY_MCP_PORT/mcp"
+        "$mcp"
 }
 token=$(compose exec -T gitea gitea admin user generate-access-token --raw \
     --username tester --token-name test --scopes "$(< gitea/agent-scopes)")
