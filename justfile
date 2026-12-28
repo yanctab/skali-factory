@@ -47,7 +47,7 @@ backup-daily time="12:00":
 restore file:
     @scripts/backup.sh restore "$1"
 
-# create an administrator in Gitea, and print a password to change at the first login
+# make your own login in Gitea, and let your git in with your SSH key
 admin name:
     @scripts/gitea.sh admin "{{ name }}"
 

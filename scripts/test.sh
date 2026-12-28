@@ -19,7 +19,7 @@ compose() {
 # the other tests run at the same time
 logs=$(mktemp -d)
 declare -A others
-for name in start project backup; do
+for name in start project backup admin; do
     "scripts/test-$name.sh" > "$logs/$name" 2>&1 &
     others[$name]=$!
 done

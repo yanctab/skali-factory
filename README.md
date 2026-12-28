@@ -9,7 +9,7 @@ here; GitHub is for releases.
 ```sh
 just setup         # check and install the tools
 just dev           # start Gitea and its MCP server
-just admin <name>  # create your login, the first time
+just admin <name>  # make your login, and let your git in without a password
 just stop          # stop it; the data is kept
 ```
 
@@ -19,6 +19,32 @@ nobody can register an account.
 The data is in the Docker volumes `skali-factory_data` and
 `skali-factory_config`. The key that encrypts stored tokens is in
 `~/.config/skali-factory/env`. A backup has both.
+
+## Your login
+
+`just admin <name>` makes you an administrator of Gitea and prints a password
+to change at the first login. It also lets your git in without a password:
+
+- **Over SSH, the usual way.** It uses the key you have in `~/.ssh`, or makes
+  one, and gives the public part to Gitea. Addresses look like
+  `ssh://git@skali-gitea.localhost:2222/skali/skali-factory.git`.
+- **Over http,** with an access token that can only read and change repos. It
+  is in `~/.config/skali-factory/git-credentials`, and git uses it for this
+  Gitea only.
+
+Run it again with the same name on a login that you have already: it adds
+what is missing and keeps the rest.
+
+To use SSH in a clone that has an http address:
+
+```sh
+git remote set-url origin ssh://git@skali-gitea.localhost:2222/skali/skali-factory.git
+```
+
+Claude sessions work as `agent` in the same clone. That is up to the skali
+plugin, which sends their git over http with the agents' token. Update it
+before you switch a clone to SSH: with an older one, sessions would push with
+your key.
 
 ## Backup
 

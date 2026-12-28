@@ -16,6 +16,8 @@ expect() { # <name> <wanted> <actual>
 own_gitea() { # <name> <first port>
     XDG_CONFIG_HOME=$(mktemp -d)
     export XDG_CONFIG_HOME
+    # `just admin` changes git's settings and the SSH folder: not yours
+    export GIT_CONFIG_GLOBAL=$XDG_CONFIG_HOME/gitconfig FACTORY_SSH_DIR=$XDG_CONFIG_HOME/ssh
     export COMPOSE_PROJECT_NAME=skali-factory-$1-$$
     export FACTORY_HTTP_PORT=$2 FACTORY_MCP_PORT=$(($2 + 1)) FACTORY_SSH_PORT=$(($2 + 22))
     token_file=$XDG_CONFIG_HOME/skali-factory/agent-token

@@ -120,10 +120,7 @@ case "${1:-}" in
         compose logs --follow --tail 100
         ;;
     admin)
-        name=${2:?give the name of the administrator}
-        compose exec gitea gitea admin user create --admin \
-            --username "$name" --email "$name@factory.local" \
-            --random-password --must-change-password
+        exec scripts/admin.sh "${2:?give the name of the administrator}"
         ;;
     agent-token)
         replace_agent_token

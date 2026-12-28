@@ -8,6 +8,8 @@ for tool in jq curl age; do
     command -v "$tool" > /dev/null 2>&1 || sudo apt-get install -y "$tool"
 done
 
+command -v ssh-keyscan > /dev/null 2>&1 || sudo apt-get install -y openssh-client
+
 if ! command -v just > /dev/null 2>&1; then
     # packaged on recent Debian/Ubuntu; otherwise the official installer
     sudo apt-get install -y just || {
