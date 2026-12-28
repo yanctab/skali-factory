@@ -77,7 +77,7 @@ make_project() { # <name>
         grep -qxF "$title" <<< "$labels" ||
             api POST "/repos/$name/plan/labels" \
                 "{\"name\":\"$title\",\"color\":\"$color\",\"description\":\"$says\",\"exclusive\":true}"
-    done <<< $'type/story|#1a7f37|Something new or changed\ntype/bug|#cf222e|Something that does not work as it should\ntype/test|#8250df|A check of finished work; it builds nothing'
+    done <<< $'type/story|#1a7f37|Something new or changed\ntype/bug|#cf222e|Something that does not work as it should\ntype/test|#8250df|A manual test, run by a person or a test session'
 
     api GET "/orgs/$name/projects?limit=50"
     board=$(jq -r 'map(select(.title == "Stories"))[0].id // empty' <<< "$reply")

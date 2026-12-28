@@ -96,7 +96,8 @@ A project is an organisation in Gitea:
   of a feature is a file there, such as `features/F3.md`, so you can see what
   changed and when. It is changed on `main` itself: `plan` holds no code.
 - A label says what a story is: `type/story` for something new or changed,
-  `type/bug` for a fault, `type/test` for a check of finished work.
+  `type/bug` for a fault, `type/test` for a manual test, which a person or a
+  test session runs. Automated tests belong to the story they test.
 - The board `Stories` shows them: Todo, In progress, To test, Done.
 - The other repos hold only code and pull requests. A pull request names its
   story with `For skali/plan#12`. It does not close it: a story is closed
