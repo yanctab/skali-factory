@@ -68,6 +68,10 @@ if ! docker compose version > /dev/null 2>&1; then
     echo "Docker with Compose is missing: https://docs.docker.com/engine/install/" >&2
     missing=1
 fi
+# a machine that only runs the checks, such as GitHub's, needs no more
+if [[ -n "${CI:-}" ]]; then
+    exit "$missing"
+fi
 if ! command -v ywflow > /dev/null 2>&1; then
     echo "ywflow is missing: https://github.com/yanctab/ywflow" >&2
     missing=1
