@@ -23,7 +23,8 @@ only_local_ports() {
 
 for f in scripts/*.sh; do
     check "syntax $f" bash -n "$f"
-    check "executable $f" test -x "$f"
+    # a library is sourced, not run
+    [[ "$f" == *lib.sh ]] || check "executable $f" test -x "$f"
 done
 for f in .claude/settings.json .mcp.json; do
     check "json $f" jq . "$f"

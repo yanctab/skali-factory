@@ -20,6 +20,30 @@ The data is in the Docker volumes `skali-factory_data` and
 `skali-factory_config`. The key that encrypts stored tokens is in
 `~/.config/skali-factory/env`. A backup needs both.
 
+## Projects
+
+```sh
+just project skali                         # make a project
+just repo skali new-tool                   # add a new, empty repo
+just repo skali skali-factory ../skali-factory  # add a copy of an existing one
+```
+
+A project is an organisation in Gitea:
+
+- `plan` is the repo with every feature (a milestone) and story (an issue).
+  They are in one place, so that a feature can span several repos.
+- The board `Stories` shows them: Todo, In progress, To test, Done.
+- The other repos hold only code and pull requests. A pull request names its
+  story with `For skali/plan#12`. It does not close it: a story is closed
+  when it has been tested.
+
+Only pull requests change `main`, each as one commit. Agents can write in
+every repo of the project, but cannot change its settings.
+
+A copy takes `main` and its tags, not the other branches, issues or pull
+requests. Nothing is pushed anywhere: the address it came from is kept as
+the repo's website, to be used for releases.
+
 ## Agents
 
 `just dev` also makes an account named `agent` in Gitea, which is no

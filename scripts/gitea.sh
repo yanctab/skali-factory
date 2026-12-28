@@ -3,11 +3,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-# outside the repo, so that every worktree uses the same files
-config_dir=${XDG_CONFIG_HOME:-$HOME/.config}/skali-factory
-env_file=$config_dir/env
+source scripts/lib.sh
+
 token_file=$config_dir/agent-token
-agent=agent
 
 # Gitea encrypts stored tokens with this key, so it is made once and kept.
 ensure_secret_key() {
@@ -21,20 +19,6 @@ ensure_secret_key() {
     key=$(random_key)
     (umask 077 && echo "GITEA_SECRET_KEY=$key" >> "$env_file")
     echo "Made a secret key in $env_file. Keep a copy with the backups."
-}
-
-compose() {
-    docker compose --env-file "$env_file" -f gitea/compose.yaml "$@"
-}
-
-url() { # <name> <service> <port in the container>
-    local address
-    address=$(compose port "$2" "$3")
-    echo "http://$1.localhost:${address##*:}"
-}
-
-random_key() {
-    head -c 32 /dev/urandom | base64 | tr -d '/+=\n'
 }
 
 # Boards of an organisation need write:organization. What the agents can do
