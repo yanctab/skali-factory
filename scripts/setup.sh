@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/lib.sh
 
-for tool in jq curl; do
+for tool in jq curl age; do
     command -v "$tool" > /dev/null 2>&1 || sudo apt-get install -y "$tool"
 done
 

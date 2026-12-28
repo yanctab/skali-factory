@@ -29,3 +29,15 @@ url() { # <name> <service> <port in the container>
 random_key() {
     head -c 32 /dev/urandom | base64 | tr -d '/+=\n'
 }
+
+# Where the backups go: FACTORY_BACKUP_DIR, from the environment or env_file.
+# Nothing when the developer has not chosen yet.
+backup_dir() {
+    [[ -z "${FACTORY_BACKUP_DIR:-}" ]] || { echo "$FACTORY_BACKUP_DIR"; return; }
+    sed -n 's/^FACTORY_BACKUP_DIR=//p' "$env_file" 2> /dev/null | tail -n 1
+}
+list_backups() { # oldest first
+    [[ -d "$(backup_dir)" ]] || return 0
+    find "$(backup_dir)" -maxdepth 1 -type f \
+        -regex '.*/gitea-[0-9]+-[0-9]+-[0-9]+T[0-9]+\.tar\.gz\.age' 2> /dev/null | sort
+}

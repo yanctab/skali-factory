@@ -28,6 +28,25 @@ status:
 logs:
     @scripts/gitea.sh logs
 
+# back up everything in Gitea to one encrypted file (stops it for a few seconds)
+backup:
+    @scripts/backup.sh make
+
+# choose where the backups go: it shows which drives there are, and asks
+[positional-arguments]
+backup-folder path="":
+    @scripts/backup.sh folder "$1"
+
+# back up every day from now on, at 12:00 or the time you give
+[positional-arguments]
+backup-daily time="12:00":
+    @scripts/backup.sh daily "$1"
+
+# put back a backup; what is there now is saved first
+[positional-arguments]
+restore file:
+    @scripts/backup.sh restore "$1"
+
 # create an administrator in Gitea, and print a password to change at the first login
 admin name:
     @scripts/gitea.sh admin "{{ name }}"

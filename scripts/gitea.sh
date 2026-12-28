@@ -18,7 +18,7 @@ ensure_secret_key() {
     local key
     key=$(random_key)
     (umask 077 && echo "GITEA_SECRET_KEY=$key" >> "$env_file")
-    echo "Made a secret key in $env_file. Keep a copy with the backups."
+    echo "Made a secret key in $env_file. It is part of each backup."
 }
 
 # Boards of an organisation need write:organization. What the agents can do
@@ -105,6 +105,16 @@ case "${1:-}" in
         ;;
     status)
         compose ps
+        backup=$(list_backups | tail -n 1)
+        if [[ -z "$(backup_dir)" ]]; then
+            echo "Backup: none. Choose where they go with just backup-folder."
+        elif [[ -z "$backup" ]]; then
+            echo "Backup: none in $(backup_dir). Make one with just backup, and one every day with just backup-daily."
+        else
+            echo "Backup: $backup"
+            [[ -z "$(find "$backup" -mtime +1)" ]] ||
+                echo "It is more than two days old. See: journalctl --user -u skali-factory-backup"
+        fi
         ;;
     logs)
         compose logs --follow --tail 100

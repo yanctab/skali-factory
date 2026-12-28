@@ -27,8 +27,9 @@ the same change. It has to work on a clean machine.
 - Never test on it. Tests start their own Gitea with `own_gitea` from
   `scripts/test-lib.sh`, and remove it.
 - Never remove its Docker volumes or `~/.config/skali-factory/`, and never
-  run `docker compose down --volumes` on the project `skali-factory`. There
-  is no backup.
+  run `docker compose down --volumes` on the project `skali-factory`.
+- `just backup` saves everything. `just restore` replaces everything: only
+  the developer runs it.
 - Only the organisation `demo` holds made-up data.
 
 ## This repo is public

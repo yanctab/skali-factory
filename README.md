@@ -18,7 +18,42 @@ nobody can register an account.
 
 The data is in the Docker volumes `skali-factory_data` and
 `skali-factory_config`. The key that encrypts stored tokens is in
-`~/.config/skali-factory/env`. A backup needs both.
+`~/.config/skali-factory/env`. A backup has both.
+
+## Backup
+
+```sh
+just backup          # one encrypted file with everything
+just backup-folder   # choose where they go
+just backup-daily    # from now on, one every day at 12:00
+just status          # shows the newest one
+just restore <file>  # put one back
+```
+
+Gitea stops for a few seconds during a backup, so that the copy is exact. The
+newest 5 are kept. `just backup-daily 18:30` takes another time: choose one
+when the machine is on and nobody works. When it was off, the backup is made at
+your next login.
+
+**Keep a copy of the key.** The first backup makes
+`~/.config/skali-factory/backup-key`. Put a copy in your password manager:
+when this machine is lost, nobody can open a backup without it.
+
+**Choose where they go.** The first `just backup` asks for a folder. It shows
+which drive Gitea's data is on and which other drives there are: take another
+one, so that the backups survive when that drive breaks. `just backup-folder`
+changes it later. The answer is `FACTORY_BACKUP_DIR` in
+`~/.config/skali-factory/env`.
+
+Another drive in the same machine does not help when the whole machine is
+lost. For that, choose a folder on a NAS, or have the folder copied elsewhere.
+The files are encrypted, so they are safe there. When the drive is not
+connected, the backup fails instead of writing somewhere else.
+
+**On a new machine:** clone this repo and run `just setup`, put your copy of
+the key back at `~/.config/skali-factory/backup-key`, and run `just restore`
+with the file. A restore replaces everything in Gitea. What was there before
+is saved first as a backup of its own, so you can go back.
 
 ## Projects
 
