@@ -26,7 +26,7 @@ for f in scripts/*.sh; do
     # a library is sourced, not run
     [[ "$f" == *lib.sh ]] || check "executable $f" test -x "$f"
 done
-for f in .claude/settings.json .mcp.json; do
+for f in .claude/settings.json .mcp.json .skali.json; do
     check "json $f" jq . "$f"
 done
 check "justfile" just --summary
