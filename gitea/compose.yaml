@@ -8,10 +8,10 @@ services:
     image: docker.gitea.com/gitea:28.5.0-rootless
     restart: unless-stopped
     environment:
-      GITEA__server__ROOT_URL: http://localhost:${FACTORY_HTTP_PORT:-3000}/
+      GITEA__server__ROOT_URL: http://skali-gitea.localhost:${FACTORY_HTTP_PORT:-3000}/
       # links that agents get over MCP must open in a browser too
       GITEA__server__PUBLIC_URL_DETECTION: never
-      GITEA__server__SSH_DOMAIN: localhost
+      GITEA__server__SSH_DOMAIN: skali-gitea.localhost
       GITEA__server__SSH_PORT: ${FACTORY_SSH_PORT:-2222}
       GITEA__server__OFFLINE_MODE: "true"
       GITEA__database__DB_TYPE: sqlite3
@@ -19,6 +19,8 @@ services:
       GITEA__security__SECRET_KEY: ${GITEA_SECRET_KEY:?start Gitea with just dev}
       GITEA__service__DISABLE_REGISTRATION: "true"
       GITEA__service__REQUIRE_SIGNIN_VIEW: "true"
+      # agents may change boards of an organisation, but not make organisations
+      GITEA__admin__DISABLE_REGULAR_ORG_CREATION: "true"
       GITEA__repository__DEFAULT_PRIVATE: private
       # tests run before a merge on this machine, not in Gitea
       GITEA__actions__ENABLED: "false"

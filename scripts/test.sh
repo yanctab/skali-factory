@@ -9,12 +9,16 @@ export FACTORY_HTTP_PORT=${FACTORY_TEST_HTTP_PORT:-13000}
 export FACTORY_SSH_PORT=${FACTORY_TEST_SSH_PORT:-12222}
 export FACTORY_MCP_PORT=${FACTORY_TEST_MCP_PORT:-13001}
 export GITEA_SECRET_KEY=only-for-the-test
-base=http://localhost:$FACTORY_HTTP_PORT
+base=http://skali-gitea.localhost:$FACTORY_HTTP_PORT
+mcp=http://skali-gitea-mcp.localhost:$FACTORY_MCP_PORT/mcp
 
 compose() {
     docker compose --env-file /dev/null -p "$project" -f gitea/compose.yaml "$@"
 }
-trap 'compose down --volumes > /dev/null 2>&1' EXIT
+start_log=$(mktemp)
+scripts/test-start.sh > "$start_log" 2>&1 &
+start_test=$!
+trap 'compose down --volumes > /dev/null 2>&1; wait; rm -f "$start_log"' EXIT
 
 errors=0
 expect() { # <name> <wanted> <actual>
@@ -46,22 +50,22 @@ expect "a project can be created" 201 "$(http_status "${login[@]}" -H 'Content-T
 mcp_status() { # <token>
     http_status -H "Authorization: Bearer $1" -H 'Content-Type: application/json' \
         -H 'Accept: application/json, text/event-stream' \
-        -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' "http://localhost:$FACTORY_MCP_PORT/mcp"
+        -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' "$mcp"
 }
 mcp_call() { # <token> <tool> <arguments>
     curl --silent --max-time 10 -H "Authorization: Bearer $1" -H 'Content-Type: application/json' \
         -H 'Accept: application/json, text/event-stream' \
         -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"$2\",\"arguments\":$3}}" \
-        "http://localhost:$FACTORY_MCP_PORT/mcp" | sed 's/^data: //' | grep '^{' || true
+        "$mcp" | sed 's/^data: //' | grep '^{' || true
 }
 mcp_call_status() { # <token>
     http_status -H "Authorization: Bearer $1" -H 'Content-Type: application/json' \
         -H 'Accept: application/json, text/event-stream' \
         -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_me","arguments":{}}}' \
-        "http://localhost:$FACTORY_MCP_PORT/mcp"
+        "$mcp"
 }
 token=$(compose exec -T gitea gitea admin user generate-access-token --raw \
-    --username tester --token-name test --scopes write:repository,write:issue,read:organization,read:user)
+    --username tester --token-name test --scopes "$(< gitea/agent-scopes)")
 expect "the MCP server lists its tools" 200 "$(mcp_status "$token")"
 expect "MCP knows whose token it is" true \
     "$(mcp_call "$token" get_me '{}' | jq '.result.isError != true and (.result.content[0].text | contains("tester"))')"
@@ -73,9 +77,49 @@ expect "MCP creates a story" true \
 expect "the story is in Gitea" "A story" \
     "$(curl --silent "${login[@]}" "$base/api/v1/repos/tester/demo/issues/1" | jq -r .title)"
 
+# the agents: no administrator, and in a team that can write
+json=(-H 'Content-Type: application/json')
+admin_api() { # <method> <path> [body]
+    curl --fail --silent --show-error --max-time 10 "${login[@]}" "${json[@]}" -X "$1" ${3:+-d "$3"} "$base/api/v1$2"
+}
+compose exec -T gitea gitea admin user create --username agent --email agent@factory.local \
+    --random-password --must-change-password=false > /dev/null
+agent_token=$(compose exec -T gitea gitea admin user generate-access-token --raw \
+    --username agent --token-name test --scopes "$(< gitea/agent-scopes)")
+admin_api POST /orgs '{"username":"club"}' > /dev/null
+team=$(admin_api POST /orgs/club/teams '{"name":"agents","permission":"write","includes_all_repositories":true,
+    "units":["repo.code","repo.issues","repo.pulls","repo.projects"]}' | jq .id)
+admin_api PUT "/teams/$team/members/agent"
+admin_api POST /orgs/club/repos '{"name":"app","auto_init":true}' > /dev/null
+board() { # <arguments>; prints the id of what was made
+    mcp_call "$agent_token" project_write "$1" | jq -r '.result.content[0].text | fromjson? | .id // empty'
+}
+board_id=$(board '{"method":"create","org":"club","title":"Stories"}')
+todo=$(board "{\"method\":\"create_column\",\"org\":\"club\",\"project_id\":${board_id:-0},\"title\":\"Todo\"}")
+finished=$(board "{\"method\":\"create_column\",\"org\":\"club\",\"project_id\":${board_id:-0},\"title\":\"Done\"}")
+mcp_call "$agent_token" issue_write '{"method":"create","owner":"club","repo":"app","title":"Move me","body":""}' > /dev/null
+story=$(admin_api GET /repos/club/app/issues/1 | jq .id)
+for column in "$todo" "$finished"; do
+    mcp_call "$agent_token" project_write \
+        "{\"method\":\"add_issue\",\"org\":\"club\",\"project_id\":${board_id:-0},\"column_id\":${column:-0},\"issue_id\":$story}" > /dev/null
+done
+in_column() { # <column>
+    curl --silent "${login[@]}" "$base/api/v1/orgs/club/projects/$board_id/columns/$1/issues" | jq -r 'map(.title) | join(",")'
+}
+expect "an agent moves a story on the organisation's board" "/Move me" "$(in_column "$todo")/$(in_column "$finished")"
+agent_status() { # <method> <path> <body>
+    http_status -H "Authorization: token $agent_token" "${json[@]}" -X "$1" -d "$3" "$base/api/v1$2"
+}
+expect "an agent cannot make an organisation" 403 "$(agent_status POST /orgs '{"username":"mine"}')"
+expect "an agent cannot change the organisation" 403 "$(agent_status PATCH /orgs/club '{"description":"mine"}')"
+expect "an agent cannot make a team" 403 "$(agent_status POST /orgs/club/teams '{"name":"more","permission":"admin","units":["repo.code"]}')"
+
 compose down > /dev/null 2>&1
 compose up --detach --wait --wait-timeout 90 > /dev/null 2>&1
 expect "the repo is still there after a restart" 200 "$(http_status "${login[@]}" "$base/api/v1/repos/tester/demo")"
+
+wait "$start_test" || errors=$((errors + 1))
+cat "$start_log"
 
 if [[ $errors -ne 0 ]]; then
     echo "$errors test(s) failed."

@@ -12,7 +12,7 @@ list:
 setup:
     @scripts/setup.sh
 
-# start Gitea (http://localhost:3000) and its MCP server on this machine
+# start Gitea (http://skali-gitea.localhost:3000) and its MCP server on this machine
 dev:
     @scripts/gitea.sh start
 
@@ -31,6 +31,10 @@ logs:
 # create an administrator in Gitea, and print a password to change at the first login
 admin name:
     @scripts/gitea.sh admin "{{ name }}"
+
+# give the agents a new token, and remove their old ones
+agent-token:
+    @scripts/gitea.sh agent-token
 
 # check the scripts and the configuration files
 lint:

@@ -12,13 +12,13 @@ agent=agent
 # Gitea encrypts stored tokens with this key, so it is made once and kept.
 ensure_secret_key() {
     [[ -f "$env_file" ]] && grep -q '^GITEA_SECRET_KEY=.' "$env_file" && return
-    if docker volume inspect skali-factory_data > /dev/null 2>&1; then
+    if docker volume inspect "${COMPOSE_PROJECT_NAME:-skali-factory}_data" > /dev/null 2>&1; then
         echo "Gitea has data, but $env_file with its secret key is missing. Put it back first." >&2
         exit 1
     fi
     mkdir -p "$config_dir"
     local key
-    key=$(head -c 32 /dev/urandom | base64 | tr -d '/+=\n')
+    key=$(random_key)
     (umask 077 && echo "GITEA_SECRET_KEY=$key" >> "$env_file")
     echo "Made a secret key in $env_file. Keep a copy with the backups."
 }
@@ -27,12 +27,51 @@ compose() {
     docker compose --env-file "$env_file" -f gitea/compose.yaml "$@"
 }
 
-url() { # <service> <port in the container>
-    echo "http://$(compose port "$1" "$2" | sed 's/127.0.0.1/localhost/')"
+url() { # <name> <service> <port in the container>
+    local address
+    address=$(compose port "$2" "$3")
+    echo "http://$1.localhost:${address##*:}"
 }
 
-# The agents' account is no administrator, and its token reaches only repos,
-# issues and boards.
+random_key() {
+    head -c 32 /dev/urandom | base64 | tr -d '/+=\n'
+}
+
+# Boards of an organisation need write:organization. What the agents can do
+# with it depends on their team, so they must never own an organisation.
+new_agent_token() { # <token name>
+    local token
+    token=$(compose exec -T gitea gitea admin user generate-access-token --raw \
+        --username "$agent" --token-name "$1" --scopes "$(< gitea/agent-scopes)")
+    (umask 077 && echo "$token" > "$token_file")
+    echo "Made a token for '$agent' in $token_file."
+}
+
+token_name() {
+    echo "$(hostname)-$(date +%Y%m%d%H%M%S)"
+}
+
+# Gitea shows and removes tokens only with a password, so the account gets a
+# new one that nobody keeps.
+replace_agent_token() {
+    local name password tokens id
+    name=$(token_name)
+    password=$(random_key)
+    compose exec -T gitea gitea admin user change-password --username "$agent" \
+        --password "$password" --must-change-password=false > /dev/null
+    new_agent_token "$name"
+    api() { # <method> <path>
+        curl --fail --silent --show-error --max-time 10 --request "$1" \
+            --config - "$(url skali-gitea gitea 3000)/api/v1/users/$agent/tokens$2" <<< "user = \"$agent:$password\""
+    }
+    tokens=$(api GET '?limit=50')
+    for id in $(jq --arg name "$name" '.[] | select(.name != $name) | .id' <<< "$tokens"); do
+        api DELETE "/$id"
+        echo "Removed old token $id."
+    done
+}
+
+# The agents' account is no administrator.
 ensure_agent() {
     if ! compose exec -T gitea gitea admin user list | awk '{print $2}' | grep -qx "$agent"; then
         # nobody logs in with the password, so it is not shown
@@ -41,13 +80,21 @@ ensure_agent() {
             --must-change-password=false > /dev/null
         echo "Made the account '$agent' in Gitea."
     fi
-    [[ -s "$token_file" ]] && return
-    local token
-    token=$(compose exec -T gitea gitea admin user generate-access-token --raw \
-        --username "$agent" --token-name "$(hostname)-$(date +%Y%m%d%H%M%S)" \
-        --scopes write:repository,write:issue,read:organization,read:user)
-    (umask 077 && echo "$token" > "$token_file")
-    echo "Made a token for it in $token_file."
+    if [[ -s "$token_file" ]]; then
+        local status
+        status=$(curl --silent --output /dev/null --max-time 10 --write-out '%{http_code}' \
+            --config - "$(url skali-gitea gitea 3000)/api/v1/user" \
+            <<< "header = \"Authorization: token $(< "$token_file")\"") || true
+        case "$status" in
+            200) return ;;
+            401) echo "Gitea does not know the token in $token_file." ;;
+            *)
+                echo "Could not check the agents' token: Gitea answered $status." >&2
+                exit 1
+                ;;
+        esac
+    fi
+    new_agent_token "$(token_name)"
 }
 
 case "${1:-}" in
@@ -55,8 +102,8 @@ case "${1:-}" in
         ensure_secret_key
         compose up --detach --wait --wait-timeout 90
         ensure_agent
-        echo "Gitea: $(url gitea 3000)"
-        echo "MCP:   $(url mcp 8080)/mcp"
+        echo "Gitea: $(url skali-gitea gitea 3000)"
+        echo "MCP:   $(url skali-gitea-mcp mcp 8080)/mcp"
         ;;
     stop)
         compose down
@@ -73,8 +120,11 @@ case "${1:-}" in
             --username "$name" --email "$name@factory.local" \
             --random-password --must-change-password
         ;;
+    agent-token)
+        replace_agent_token
+        ;;
     *)
-        echo "usage: $0 start|stop|status|logs|admin <name>" >&2
+        echo "usage: $0 start|stop|status|logs|admin <name>|agent-token" >&2
         exit 2
         ;;
 esac

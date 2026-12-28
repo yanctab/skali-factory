@@ -2,7 +2,7 @@
   "mcpServers": {
     "gitea": {
       "type": "http",
-      "url": "http://localhost:3001/mcp",
+      "url": "http://skali-gitea-mcp.localhost:3001/mcp",
       "headersHelper": "scripts/mcp-headers.sh"
     }
   }
