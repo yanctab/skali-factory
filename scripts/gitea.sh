@@ -12,7 +12,7 @@ agent=agent
 # Gitea encrypts stored tokens with this key, so it is made once and kept.
 ensure_secret_key() {
     [[ -f "$env_file" ]] && grep -q '^GITEA_SECRET_KEY=.' "$env_file" && return
-    if docker volume inspect skali-factory_data > /dev/null 2>&1; then
+    if docker volume inspect "${COMPOSE_PROJECT_NAME:-skali-factory}_data" > /dev/null 2>&1; then
         echo "Gitea has data, but $env_file with its secret key is missing. Put it back first." >&2
         exit 1
     fi
@@ -80,7 +80,20 @@ ensure_agent() {
             --must-change-password=false > /dev/null
         echo "Made the account '$agent' in Gitea."
     fi
-    [[ -s "$token_file" ]] && return
+    if [[ -s "$token_file" ]]; then
+        local status
+        status=$(curl --silent --output /dev/null --max-time 10 --write-out '%{http_code}' \
+            --config - "$(url skali-gitea gitea 3000)/api/v1/user" \
+            <<< "header = \"Authorization: token $(< "$token_file")\"") || true
+        case "$status" in
+            200) return ;;
+            401) echo "Gitea does not know the token in $token_file." ;;
+            *)
+                echo "Could not check the agents' token: Gitea answered $status." >&2
+                exit 1
+                ;;
+        esac
+    fi
     new_agent_token "$(token_name)"
 }
 

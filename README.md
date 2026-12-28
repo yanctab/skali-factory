@@ -29,6 +29,10 @@ organisation that can write, never in the owners. The token can change an
 organisation's boards, so an agent that owned one could change all of it.
 Agents cannot make organisations.
 
+You never handle the token yourself. `just dev` makes one when there is
+none, or when Gitea does not know the one that is there. Each machine has
+its own Gitea and its own token, so there is nothing to copy.
+
 `gitea/agent-scopes` says what the token can do. After a change there, or if
 the token has leaked, `just agent-token` makes a new one and removes the old.
 Open Claude sessions then need `/mcp` to connect again.

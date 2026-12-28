@@ -15,7 +15,10 @@ mcp=http://skali-gitea-mcp.localhost:$FACTORY_MCP_PORT/mcp
 compose() {
     docker compose --env-file /dev/null -p "$project" -f gitea/compose.yaml "$@"
 }
-trap 'compose down --volumes > /dev/null 2>&1' EXIT
+start_log=$(mktemp)
+scripts/test-start.sh > "$start_log" 2>&1 &
+start_test=$!
+trap 'compose down --volumes > /dev/null 2>&1; wait; rm -f "$start_log"' EXIT
 
 errors=0
 expect() { # <name> <wanted> <actual>
@@ -114,6 +117,9 @@ expect "an agent cannot make a team" 403 "$(agent_status POST /orgs/club/teams '
 compose down > /dev/null 2>&1
 compose up --detach --wait --wait-timeout 90 > /dev/null 2>&1
 expect "the repo is still there after a restart" 200 "$(http_status "${login[@]}" "$base/api/v1/repos/tester/demo")"
+
+wait "$start_test" || errors=$((errors + 1))
+cat "$start_log"
 
 if [[ $errors -ne 0 ]]; then
     echo "$errors test(s) failed."
