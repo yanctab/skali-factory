@@ -74,7 +74,7 @@ read-key project repo:
 import-issues project from *yes:
     @scripts/import-issues.sh "$@"
 
-# bring main of a repo to GitHub: opens a pull request there, and run again puts it on main; asks each time
+# bring what is new on main of a repo to GitHub, as a pull request that you merge there: shows it, and asks
 [positional-arguments]
 sync project repo *step:
     @scripts/sync.sh "$@"

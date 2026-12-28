@@ -144,22 +144,25 @@ stopped. What you changed here since then is kept.
 
 ```sh
 just sync skali skali-factory  # opens a pull request on GitHub
-just sync skali skali-factory  # again, when its checks have passed: on main
 ```
 
-It brings `main` of a repo, and the tags in its history, to GitHub: to the
-address that is the repo's website in Gitea. Only an administrator can change
-that address. Each run shows what it will do and asks first. It works with your
-own SSH key and `gh`, so on GitHub it is you who did it.
+It brings what is new on `main` of a repo to GitHub, as one pull request there: to
+the address that is the repo's website in Gitea. Only an administrator can change
+that address. It shows what is new and asks first. It works with your own SSH key
+and `gh`, so on GitHub it is you who opened it.
 
-The Claude session that orchestrates can do the same without a terminal:
-`--open` opens the pull request and waits for its checks, and
-`--main <commit>` puts that commit on `main`, after your yes. The plugin's hook
-refuses it to other sessions, and has Claude Code ask you before `--main`. That
-prevents mistakes; it is no lock, since every session runs as you.
+**You merge it on GitHub, in the way of that repo:** squash, rebase or a merge
+commit. Nothing here ever changes `main` there, except the first time, when the
+repo there is empty.
 
-- The pull request is a draft from the branch `candidate`. To have a workflow
-  check it, let it run on that branch:
+- The first line of the pull request says which commit of Gitea it brings. The
+  next sync starts there, so leave that line as it is.
+- Before that it checks that `main` on GitHub has the same files as that commit.
+  A change that was made on GitHub itself stops the sync: bring it into Gitea
+  first.
+- While a pull request is open, another sync adds to it. When the checks failed,
+  merge a fix in Gitea and sync again.
+- To have a workflow check it, let it run on the branch `candidate`:
 
   ```yaml
   on:
@@ -167,18 +170,17 @@ prevents mistakes; it is no lock, since every session runs as you.
       branches: [candidate]
   ```
 
-- **Do not merge it with GitHub's button.** That makes another commit of it, so
-  the next sync would not fit. The second run puts the same commit on `main`,
-  and GitHub then shows the pull request as merged.
-- When the checks failed, merge a fix here and run it again: it goes to the same
-  pull request.
-- Nothing there is overwritten: a commit or a tag that is only there stops the
-  sync.
-- A submodule with a relative address, such as `../skali`, is synced by itself,
-  and first.
+- After a squash or rebase, the commits on GitHub are not those of Gitea. For a
+  repo that another one has as a submodule, with a relative address such as
+  `../skali`, the sync keeps the commits of Gitea there too, on the branch
+  `gitea`. Never merge or remove that branch. Sync such a repo first.
 
-A sync is not a release. How a repo makes a version, and when, is up to that
-repo and its own recipes and workflows.
+The Claude session that orchestrates can do this too: `--open` does not ask, and
+waits for the checks. The plugin's hook refuses it to other sessions. That
+prevents mistakes; it is no lock, since every session runs as you.
+
+A sync is not a release, and it leaves tags alone. How a repo makes a version,
+and when, is up to that repo and its own recipes and workflows.
 
 ## Keys that only read
 
