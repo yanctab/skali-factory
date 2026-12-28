@@ -113,6 +113,9 @@ A copy takes `main` and its tags, not the other branches, issues or pull
 requests. Nothing is pushed anywhere: the address it came from is kept as
 the repo's website, for [syncing to GitHub](#sync-to-github).
 
+Keep your clones of a project in one folder, next to this one: the skali plugin
+looks for skali-factory next to the repo that a session is in.
+
 ## Issues from GitHub
 
 ```sh
