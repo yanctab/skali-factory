@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "gitea": {
+      "type": "http",
+      "url": "http://localhost:3001/mcp",
+      "headersHelper": "scripts/mcp-headers.sh"
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "Write",
+      "Bash(just *)",
+      "Bash(git *)",
+      "Bash(gh *)",
+      "Bash(mkdir *)",
+      "Bash(touch *)",
+      "Bash(cp *)"
+    ]
+  },
+  "enabledPlugins": {
+    "ywflow-dev@yanctab-marketplace": false,
+    "skali-dev@yanctab-marketplace": true,
+    "frontend-design@claude-plugins-official": true
+  }
+}
