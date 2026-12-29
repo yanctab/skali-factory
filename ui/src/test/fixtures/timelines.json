@@ -1,0 +1,126 @@
+{
+  "1": [
+    {
+      "type": "milestone"
+    },
+    {
+      "type": "label"
+    },
+    {
+      "type": "label"
+    },
+    {
+      "type": "project"
+    }
+  ],
+  "2": [
+    {
+      "type": "milestone"
+    },
+    {
+      "type": "label"
+    },
+    {
+      "type": "label"
+    },
+    {
+      "type": "project"
+    },
+    {
+      "type": "project_board"
+    }
+  ],
+  "3": [
+    {
+      "type": "milestone"
+    },
+    {
+      "type": "label"
+    },
+    {
+      "type": "label"
+    },
+    {
+      "type": "project"
+    },
+    {
+      "type": "project_board"
+    },
+    {
+      "type": "pull_ref",
+      "ref_issue": {
+        "html_url": "http://skali-gitea.localhost:3000/club/app/pulls/1",
+        "body": "For club/plan#3",
+        "state": "open",
+        "pull_request": {
+          "merged": false
+        }
+      }
+    }
+  ],
+  "4": [
+    {
+      "type": "milestone"
+    },
+    {
+      "type": "label"
+    },
+    {
+      "type": "label"
+    },
+    {
+      "type": "project"
+    },
+    {
+      "type": "project_board"
+    }
+  ],
+  "5": [
+    {
+      "type": "milestone"
+    },
+    {
+      "type": "label"
+    },
+    {
+      "type": "label"
+    },
+    {
+      "type": "project"
+    },
+    {
+      "type": "project_board"
+    },
+    {
+      "type": "close"
+    }
+  ],
+  "6": [
+    {
+      "type": "milestone"
+    },
+    {
+      "type": "label"
+    },
+    {
+      "type": "label"
+    },
+    {
+      "type": "project"
+    },
+    {
+      "type": "project_board"
+    },
+    {
+      "type": "pull_ref",
+      "ref_issue": {
+        "html_url": "http://skali-gitea.localhost:3000/club/app/pulls/2",
+        "body": "For club/plan#6",
+        "state": "closed",
+        "pull_request": {
+          "merged": true
+        }
+      }
+    }
+  ]
+}

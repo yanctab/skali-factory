@@ -16,6 +16,7 @@
   --on-needs-you: #03201c;
   --building: #7fa6e6;
   --queued: #a3a7b0;
+  --shipped-bar: #4e9e78;
   --faint: #7c808a;
   --strong: #6b6e75;
   --wrong: #e58a8d;
@@ -41,6 +42,7 @@
     --needs-you-button: #2c9c8e;
     --building: #2a549a;
     --queued: #50545d;
+    --shipped-bar: #1f7a4f;
     --pane-shadow: rgb(23 24 28 / 10%);
     color-scheme: light;
   }
@@ -62,6 +64,7 @@
   --color-on-needs-you: var(--on-needs-you);
   --color-building: var(--building);
   --color-queued: var(--queued);
+  --color-shipped-bar: var(--shipped-bar);
   --color-faint: var(--faint);
   --color-strong: var(--strong);
   --color-wrong: var(--wrong);

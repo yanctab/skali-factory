@@ -38,6 +38,17 @@ factory_api POST /orgs '{"username":"notes"}' > /dev/null
 for org in club demo notes; do
     join_owners "$org"
 done
+# two features of club: one with stories in two repos, one without any
+post() { # <path> <body>; prints the id of what was made
+    factory_api POST "/repos/club/plan/$1" "$2" | jq .id
+}
+app=$(post labels '{"name":"repo/app","color":"#1f6feb"}')
+web=$(post labels '{"name":"repo/web","color":"#1f6feb"}')
+signup=$(post milestones '{"title":"Members can sign up"}')
+post milestones '{"title":"Invoices by email"}' > /dev/null
+post issues "{\"title\":\"Sign-up form\",\"milestone\":$signup,\"labels\":[$web]}" > /dev/null
+post issues "{\"title\":\"Member table\",\"milestone\":$signup,\"labels\":[$app]}" > /dev/null
+factory_api PATCH /repos/club/plan/issues/2 '{"state":"closed"}' > /dev/null
 
 UI_URL=http://skali-factory.localhost:$FACTORY_UI_PORT GITEA_URL=$base PERSON_PASSWORD=$password \
     pnpm --dir ui exec playwright test || errors=$((errors + 1))

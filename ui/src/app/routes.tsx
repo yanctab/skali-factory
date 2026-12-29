@@ -4,6 +4,8 @@ import type { Gitea } from "../api/gitea";
 import type { Auth } from "../auth/oauth";
 import { LoginPage } from "./LoginPage";
 import { Shell } from "./Shell";
+import { Features } from "../views/Features";
+import { Home } from "../views/Home";
 
 type Props = {
   auth: Auth;
@@ -59,10 +61,13 @@ export function App({ auth, gitea, giteaAddress, onLogOut, loginError, onLoginFa
           path="/"
           element={
             <LoggedInOnly auth={auth}>
-              <Shell gitea={gitea} giteaAddress={giteaAddress} onLogOut={onLogOut} />
+              <Shell gitea={gitea} onLogOut={onLogOut} />
             </LoggedInOnly>
           }
-        />
+        >
+          <Route index element={<Home gitea={gitea} giteaAddress={giteaAddress} />} />
+          <Route path=":project" element={<Features gitea={gitea} giteaAddress={giteaAddress} />} />
+        </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
