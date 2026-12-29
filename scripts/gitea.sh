@@ -97,6 +97,9 @@ ensure_agent() {
 # The interface logs people in as a public OAuth2 application, which belongs to
 # the scripts' own account. It is made or repaired only when it is not in order,
 # and the interface learns its client_id and Gitea's address from config.json.
+# skip_secondary_authorization: Gitea asks a person to approve the interface the
+# first time only, so that a new tab logs in with no click. Without it, Gitea
+# asks a public application every time.
 ui_app="skali-factory interface"
 # The narrowest scopes that Gitea 28.5 honours for what F11 reads and does:
 # - read:user: who is logged in
@@ -114,13 +117,15 @@ ensure_oauth_app() {
     api GET '/user/applications/oauth2?limit=50'
     app=$(jq --arg name "$ui_app" 'map(select(.name == $name)) | first' <<< "$reply")
     body=$(jq -n --arg name "$ui_app" --arg redirect "$redirect" \
-        '{name: $name, redirect_uris: [$redirect], confidential_client: false}')
+        '{name: $name, redirect_uris: [$redirect], confidential_client: false,
+          skip_secondary_authorization: true}')
     if [[ "$app" == null ]]; then
         api POST /user/applications/oauth2 "$body"
         app=$reply
         echo "Registered the interface in Gitea."
     elif ! jq -e --arg redirect "$redirect" \
-        '.confidential_client == false and .redirect_uris == [$redirect]' <<< "$app" > /dev/null; then
+        '.confidential_client == false and .skip_secondary_authorization == true
+         and .redirect_uris == [$redirect]' <<< "$app" > /dev/null; then
         api PATCH "/user/applications/oauth2/$(jq .id <<< "$app")" "$body"
         app=$reply
         echo "Repaired the interface's registration in Gitea."

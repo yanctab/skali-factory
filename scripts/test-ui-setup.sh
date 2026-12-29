@@ -37,9 +37,9 @@ applications() { # the OAuth2 applications of the factory account
 just dev > /dev/null 2>&1 || true
 expect "the interface answers with the built app" "$(cat ui/dist/index.html 2> /dev/null || echo nothing)" "$(answer "$ui/")"
 client=$(answer "$ui/config.json" | jq -r '.client_id // empty' 2> /dev/null || true)
-expect "config.json names a public OAuth2 application with the interface's callback" \
-    "false $ui/callback" \
-    "$(applications | jq -r --arg id "$client" '.[] | select(.client_id == $id) | "\(.confidential_client) \(.redirect_uris | join(" "))"' 2> /dev/null || true)"
+expect "config.json names a public OAuth2 application with the interface's callback, approved only once" \
+    "false true $ui/callback" \
+    "$(applications | jq -r --arg id "$client" '.[] | select(.client_id == $id) | "\(.confidential_client) \(.skip_secondary_authorization) \(.redirect_uris | join(" "))"' 2> /dev/null || true)"
 
 expect "config.json says where Gitea is" "$base" "$(answer "$ui/config.json" | jq -r .gitea 2> /dev/null || true)"
 
@@ -140,7 +140,8 @@ expect "the interface's login allows no more than that" "403 403" \
 
 # what is not in order is put right
 registered() {
-    applications | jq -r '.[] | "\(.client_id) \(.confidential_client) \(.redirect_uris | join(" "))"'
+    applications |
+        jq -r '.[] | "\(.client_id) \(.confidential_client) \(.skip_secondary_authorization) \(.redirect_uris | join(" "))"'
 }
 id=$(applications | jq '.[0].id')
 answer "$base/api/v1/user/applications/oauth2/$id" --user factory:only-for-the-test-1 -X PATCH \
@@ -148,7 +149,7 @@ answer "$base/api/v1/user/applications/oauth2/$id" --user factory:only-for-the-t
     -d '{"name":"skali-factory interface","redirect_uris":["http://localhost/other"],"confidential_client":false}' > /dev/null
 echo '<!-- changed -->' >> ui/index.html
 said=$(just dev 2>&1 || true)
-expect "a wrong registration is repaired, with the same client_id" "$client false $ui/callback" "$(registered)"
+expect "a wrong registration is repaired, with the same client_id" "$client false true $ui/callback" "$(registered)"
 expect "a change in ui/ is built and served" 1 "$(answer "$ui/" | grep -c '<!-- changed -->' || true)"
 
 expect "just dev prints the interface's address with the others" "Gitea: MCP: Interface: $ui" \

@@ -18,6 +18,7 @@ test("Log out shows the login page again", async ({ page }) => {
   await logIn(page);
   await page.getByRole("button", { name: "Log out" }).click();
   await expect(page.getByRole("button", { name: "Log in" })).toBeVisible();
+  await expect(page).toHaveURL(/\/login$/);
   await page.reload();
   await expect(page.getByRole("button", { name: "Log in" })).toBeVisible();
 });
@@ -46,8 +47,6 @@ test("the pane has a breadcrumb and opens Gitea", async ({ page }) => {
 });
 
 test("the login and the shell have addresses of their own", async ({ page, baseURL }) => {
-  await page.goto("/");
-  await expect(page).toHaveURL(`${baseURL}/login`);
   await logIn(page);
   await expect(page).toHaveURL(`${baseURL}/`);
   await page.goto("/login");
@@ -59,7 +58,9 @@ test("Geist is served by the interface itself", async ({ page, baseURL }) => {
   page.on("request", (request) => {
     if (["font", "stylesheet"].includes(request.resourceType())) fonts.push(request.url());
   });
-  await page.goto("/login");
+  // a refused login is a way to the Log in page without one
+  await page.goto("/callback?code=wrong&state=wrong");
+  await expect(page.getByRole("button", { name: "Log in" })).toBeVisible();
   const loaded = await page.evaluate(async () =>
     (await document.fonts.load('14px "Geist Variable"')).map((face) => face.status),
   );

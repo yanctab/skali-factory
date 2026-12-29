@@ -10,8 +10,14 @@ const config = {
 const origin = "http://interface.test";
 
 // the browser and the network, which are outside the app
-function world() {
+// `browser` is what every tab shares and what stays when the browser closes
+function world(browser = new Map<string, string>()) {
   const stored = new Map<string, string>();
+  const storageOf = (map: Map<string, string>) => ({
+    getItem: (key: string) => map.get(key) ?? null,
+    setItem: (key: string, value: string) => void map.set(key, value),
+    removeItem: (key: string) => void map.delete(key),
+  });
   const gone: URL[] = [];
   const tokenRequests: URLSearchParams[] = [];
   const answers: Response[] = [];
@@ -19,11 +25,8 @@ function world() {
   const auth = createAuth({
     config,
     origin,
-    storage: {
-      getItem: (key) => stored.get(key) ?? null,
-      setItem: (key, value) => void stored.set(key, value),
-      removeItem: (key) => void stored.delete(key),
-    },
+    storage: storageOf(stored),
+    browserStorage: storageOf(browser),
     fetch: async (_, init) => {
       tokenRequests.push(init!.body as URLSearchParams);
       return answers.shift()!;
@@ -38,7 +41,7 @@ function world() {
       `${origin}/callback?code=abc&state=${gone[0].searchParams.get("state")}`,
     );
   }
-  return { auth, stored, gone, tokenRequests, answers, clock, logIn };
+  return { auth, browser, stored, gone, tokenRequests, answers, clock, logIn };
 }
 
 const tokens = (access: string, refresh: string) =>
@@ -81,6 +84,54 @@ describe("logging in", () => {
       "did not start here",
     );
     expect(auth.loggedIn()).toBe(false);
+  });
+});
+
+describe("the page that a login started on", () => {
+  it.each([["/club/stories?repo=app"], [undefined]])("comes back after it: %s", async (page) => {
+    const { auth, gone, answers } = world();
+    await auth.logIn(page);
+    answers.push(tokens("first", "renew"));
+    const back = await auth.handleCallback(
+      `${origin}/callback?code=abc&state=${gone[0].searchParams.get("state")}`,
+    );
+    expect(back).toBe(page ?? "/");
+  });
+});
+
+describe("logging in by itself", () => {
+  it("is done when the tab has no login", () => {
+    expect(world().auth.logsInByItself()).toBe(true);
+  });
+
+  it("is not done when the tab is logged in", async () => {
+    const { auth, logIn } = world();
+    await logIn();
+    expect(auth.logsInByItself()).toBe(false);
+  });
+
+  it("is not done after Log out, not even in a new tab", async () => {
+    const { auth, browser, logIn } = world();
+    await logIn();
+    auth.logOut();
+    expect(auth.logsInByItself()).toBe(false);
+    expect(world(browser).auth.logsInByItself()).toBe(false);
+  });
+
+  it("is done again once the developer has logged in", async () => {
+    const { auth, browser, logIn } = world();
+    auth.logOut();
+    await logIn();
+    expect(world(browser).auth.logsInByItself()).toBe(true);
+  });
+
+  it("is done when Gitea no longer renews the login", async () => {
+    const { auth, answers, clock, logIn } = world();
+    await logIn();
+    clock.now = anHour;
+    answers.push(Response.json({ error: "invalid_grant" }, { status: 400 }));
+    await expect(auth.accessToken()).rejects.toBeInstanceOf(LoggedOut);
+    expect(auth.logsInByItself()).toBe(true);
   });
 });
 

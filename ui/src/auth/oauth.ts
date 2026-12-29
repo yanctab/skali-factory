@@ -1,5 +1,6 @@
 // Login with Gitea: OAuth2 for a public application, with PKCE. The tokens are
-// kept in the tab's sessionStorage and nowhere else.
+// kept in the tab's sessionStorage and nowhere else. All that outlives the tab
+// is the note that the developer logged out.
 
 export type Config = {
   client_id: string;
@@ -18,7 +19,10 @@ export class LoggedOut extends Error {
 type Dependencies = {
   config: Config;
   origin: string;
+  // the tab's own, gone with it
   storage: Pick<Storage, "getItem" | "setItem" | "removeItem">;
+  // shared by all tabs, and kept when the browser closes
+  browserStorage: Pick<Storage, "getItem" | "setItem" | "removeItem">;
   fetch: typeof fetch;
   goTo: (url: string) => void;
   now: () => number;
@@ -28,9 +32,11 @@ export type Auth = ReturnType<typeof createAuth>;
 
 type Answer = { access_token: string; refresh_token: string; expires_in: number };
 type Tokens = { access_token: string; refresh_token: string; expires_at: number };
+type Login = { verifier: string; state: string; page?: string };
 
 const tokensKey = "tokens";
 const loginKey = "login";
+const loggedOutKey = "logged-out";
 // renewed a little early, so that it does not run out on the way
 const margin = 30_000;
 
@@ -43,7 +49,8 @@ function base64url(bytes: Uint8Array) {
 
 const random = () => base64url(crypto.getRandomValues(new Uint8Array(32)));
 
-export function createAuth({ config, origin, storage, fetch, goTo, now }: Dependencies) {
+export function createAuth(dependencies: Dependencies) {
+  const { config, origin, storage, browserStorage, fetch, goTo, now } = dependencies;
   const redirect_uri = `${origin}/callback`;
 
   function tokens(): Tokens | null {
@@ -51,7 +58,7 @@ export function createAuth({ config, origin, storage, fetch, goTo, now }: Depend
     return stored ? (JSON.parse(stored) as Tokens) : null;
   }
 
-  const logOut = () => storage.removeItem(tokensKey);
+  const dropTokens = () => storage.removeItem(tokensKey);
 
   async function requestTokens(grant: Record<string, string>) {
     const response = await fetch(`${origin}/login/oauth/access_token`, {
@@ -83,7 +90,7 @@ export function createAuth({ config, origin, storage, fetch, goTo, now }: Depend
       // 400 and 401 say that the refresh token is no good. Anything else may pass.
       const status = (error as { status?: number }).status;
       if (status !== 400 && status !== 401) throw error;
-      logOut();
+      dropTokens();
       throw new LoggedOut();
     }
     // logged out while Gitea answered
@@ -98,10 +105,15 @@ export function createAuth({ config, origin, storage, fetch, goTo, now }: Depend
   return {
     loggedIn: () => tokens() !== null,
 
-    async logIn() {
+    // not after Log out: that lasts until the developer logs in again
+    logsInByItself: () => tokens() === null && browserStorage.getItem(loggedOutKey) === null,
+
+    // page is where the browser is brought back to
+    async logIn(page?: string) {
+      browserStorage.removeItem(loggedOutKey);
       const verifier = random();
       const state = random();
-      storage.setItem(loginKey, JSON.stringify({ verifier, state }));
+      storage.setItem(loginKey, JSON.stringify({ verifier, state, page }));
       const challenge = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
       // the scope always goes along: without one, Gitea grants everything
       const query = new URLSearchParams({
@@ -119,7 +131,7 @@ export function createAuth({ config, origin, storage, fetch, goTo, now }: Depend
     async handleCallback(url: string) {
       const answer = new URL(url).searchParams;
       const stored = storage.getItem(loginKey);
-      const login = stored ? (JSON.parse(stored) as { verifier: string; state: string }) : null;
+      const login = stored ? (JSON.parse(stored) as Login) : null;
       if (!login || answer.get("state") !== login.state) {
         throw new Error("This login did not start here. Log in again.");
       }
@@ -136,6 +148,7 @@ export function createAuth({ config, origin, storage, fetch, goTo, now }: Depend
           redirect_uri,
         }),
       );
+      return login.page ?? "/";
     },
 
     async accessToken() {
@@ -146,6 +159,9 @@ export function createAuth({ config, origin, storage, fetch, goTo, now }: Depend
       return (await renewal).access_token;
     },
 
-    logOut,
+    logOut() {
+      dropTokens();
+      browserStorage.setItem(loggedOutKey, "true");
+    },
   };
 }
