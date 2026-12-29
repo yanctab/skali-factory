@@ -16,10 +16,12 @@ mcp=http://skali-gitea-mcp.localhost:$FACTORY_MCP_PORT/mcp
 compose() {
     docker compose --env-file /dev/null -p "$project" -f gitea/compose.yaml "$@"
 }
+# once, so that the tests do not all build the interface at the same time
+just build > /dev/null
 # the other tests run at the same time
 logs=$(mktemp -d)
 declare -A others
-for name in start project backup admin import sync read-key; do
+for name in start project backup admin import sync read-key ui-setup; do
     "scripts/test-$name.sh" > "$logs/$name" 2>&1 &
     others[$name]=$!
 done
@@ -29,7 +31,7 @@ http_status() {
     curl --silent --output /dev/null --max-time 10 --write-out '%{http_code}' "$@" || true
 }
 
-compose up --detach --wait --wait-timeout 90
+compose up --detach --wait --wait-timeout 90 gitea mcp
 
 expect "Gitea is healthy" 200 "$(http_status "$base/api/healthz")"
 expect "the API is closed without a login" 403 "$(http_status "$base/api/v1/version")"
@@ -111,7 +113,7 @@ expect "an agent cannot change the organisation" 403 "$(club_status PATCH /orgs/
 expect "an agent cannot make a team" 403 "$(club_status POST /orgs/club/teams '{"name":"more","permission":"admin","units":["repo.code"]}')"
 
 compose down > /dev/null 2>&1
-compose up --detach --wait --wait-timeout 90 > /dev/null 2>&1
+compose up --detach --wait --wait-timeout 90 gitea mcp > /dev/null 2>&1
 expect "the repo is still there after a restart" 200 "$(http_status "${login[@]}" "$base/api/v1/repos/tester/demo")"
 
 for name in "${!others[@]}"; do

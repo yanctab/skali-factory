@@ -59,6 +59,27 @@ services:
     ports:
       - 127.0.0.1:${FACTORY_MCP_PORT:-3001}:8080
 
+  # Serves the interface: one origin for the app and, through it, Gitea.
+  ui:
+    image: caddy:2.11.9-alpine
+    command: [caddy, run, --config, /ui/Caddyfile]
+    restart: unless-stopped
+    depends_on:
+      gitea:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, wget, --quiet, --spider, http://127.0.0.1:3002/]
+      interval: 30s
+      timeout: 3s
+      start_period: 20s
+      start_interval: 1s
+    ports:
+      - 127.0.0.1:${FACTORY_UI_PORT:-3002}:3002
+    volumes:
+      # the folder, so that a new build is served without a restart
+      - ../ui:/ui:ro
+      - ${FACTORY_UI_CONFIG_DIR:-/dev/null}:/etc/factory-ui:ro
+
 volumes:
   data:
   config:

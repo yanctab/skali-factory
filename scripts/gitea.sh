@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Starts, stops and shows the factory's Gitea and its MCP server.
+# Starts, stops and shows the factory's Gitea, its MCP server and the interface.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 source scripts/lib.sh
+source scripts/admin-lib.sh
 
 token_file=$config_dir/agent-token
 
@@ -44,13 +45,13 @@ replace_agent_token() {
     compose exec -T gitea gitea admin user change-password --username "$agent" \
         --password "$password" --must-change-password=false > /dev/null
     new_agent_token "$name"
-    api() { # <method> <path>
+    token_api() { # <method> <path>
         curl --fail --silent --show-error --max-time 10 --request "$1" \
             --config - "$(url skali-gitea gitea 3000)/api/v1/users/$agent/tokens$2" <<< "user = \"$agent:$password\""
     }
-    tokens=$(api GET '?limit=50')
+    tokens=$(token_api GET '?limit=50')
     for id in $(jq --arg name "$name" '.[] | select(.name != $name) | .id' <<< "$tokens"); do
-        api DELETE "/$id"
+        token_api DELETE "/$id"
         echo "Removed old token $id."
     done
 }
@@ -91,14 +92,60 @@ ensure_agent() {
     new_agent_token "$(token_name)"
 }
 
+# The interface is built again when something in ui/ is newer than the result.
+ensure_built() {
+    [[ -f ui/dist/index.html && -z "$(find ui -type f -newer ui/dist/index.html \
+        -not -path 'ui/dist/*' -not -path 'ui/node_modules/*' -print -quit)" ]] || just build
+}
+
+# The interface logs people in as a public OAuth2 application, which belongs to
+# the scripts' own account. It is made or repaired only when it is not in order,
+# and the interface learns its client_id from config.json.
+ui_app="skali-factory interface"
+# The narrowest scopes that Gitea 28.5 honours for what F11 reads and does:
+# - read:user: who is logged in
+# - write:issue: comment on a story, and close it
+# - write:repository: review, set back to draft, merge and remove the branch
+# - write:organization: move a card, since the board belongs to the
+#   organisation; it also reads the organisations and their boards
+# Always name them: with no scope, or one that Gitea does not know, such as
+# openid, the token can do everything that its user can.
+ui_scope="read:user write:issue write:repository write:organization"
+ensure_oauth_app() {
+    local redirect app body config file=$FACTORY_UI_CONFIG_DIR/config.json
+    redirect=$(url skali-factory ui 3002)/callback
+    log_in
+    api GET '/user/applications/oauth2?limit=50'
+    app=$(jq --arg name "$ui_app" 'map(select(.name == $name)) | first' <<< "$reply")
+    body=$(jq -n --arg name "$ui_app" --arg redirect "$redirect" \
+        '{name: $name, redirect_uris: [$redirect], confidential_client: false}')
+    if [[ "$app" == null ]]; then
+        api POST /user/applications/oauth2 "$body"
+        app=$reply
+        echo "Registered the interface in Gitea."
+    elif ! jq -e --arg redirect "$redirect" \
+        '.confidential_client == false and .redirect_uris == [$redirect]' <<< "$app" > /dev/null; then
+        api PATCH "/user/applications/oauth2/$(jq .id <<< "$app")" "$body"
+        app=$reply
+        echo "Repaired the interface's registration in Gitea."
+    fi
+    config=$(jq --arg scope "$ui_scope" '{client_id, scope: $scope}' <<< "$app")
+    mkdir -p "$FACTORY_UI_CONFIG_DIR"
+    [[ -f "$file" && "$(< "$file")" == "$config" ]] || echo "$config" > "$file"
+}
+
 case "${1:-}" in
     start)
         ensure_secret_key
+        mkdir -p "$FACTORY_UI_CONFIG_DIR"
+        ensure_built
         compose up --detach --wait --wait-timeout 90
+        ensure_oauth_app
         ensure_agent
         log_in_gt
         echo "Gitea: $(url skali-gitea gitea 3000)"
         echo "MCP:   $(url skali-gitea-mcp mcp 8080)/mcp"
+        echo "Interface: $(url skali-factory ui 3002)"
         ;;
     stop)
         compose down

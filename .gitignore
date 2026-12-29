@@ -1,3 +1,7 @@
 # Editor and OS files
 .DS_Store
 *.swp
+
+# the interface: what it needs to build, and what was built
+node_modules/
+ui/dist/
