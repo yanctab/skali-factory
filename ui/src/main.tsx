@@ -1,3 +1,4 @@
+import "@fontsource-variable/geist";
 import { QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
@@ -16,16 +17,7 @@ async function start() {
     goTo: (url) => location.assign(url),
     now: Date.now,
   });
-  // Gitea sends the browser back here after the login
   let loginError: string | undefined;
-  if (location.pathname === "/callback") {
-    try {
-      await auth.handleCallback(location.href);
-    } catch (error) {
-      loginError = (error as Error).message;
-    }
-    history.replaceState(null, "", "/");
-  }
   const gitea = createGitea((input, init) => fetch(input, init), auth.accessToken);
   const root = createRoot(document.getElementById("root")!);
   const queries = new QueryClient({
@@ -44,10 +36,21 @@ async function start() {
     root.render(
       <StrictMode>
         <QueryClientProvider client={queries}>
-          <App auth={auth} gitea={gitea} giteaAddress={config.gitea} onLogOut={logOut} loginError={loginError} />
+          <App
+            auth={auth}
+            gitea={gitea}
+            giteaAddress={config.gitea}
+            onLogOut={logOut}
+            loginError={loginError}
+            onLoginFailed={loginFailed}
+          />
         </QueryClientProvider>
       </StrictMode>,
     );
+  }
+  function loginFailed(message: string) {
+    loginError = message;
+    show();
   }
   function logOut() {
     auth.logOut();

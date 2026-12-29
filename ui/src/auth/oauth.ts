@@ -62,7 +62,9 @@ export function createAuth({ config, origin, storage, fetch, goTo, now }: Depend
     const body = await response.json().catch(() => ({}));
     if (!response.ok) {
       const reason = body.error_description ?? body.error ?? `error ${response.status}`;
-      throw Object.assign(new Error(`Gitea refused the login: ${reason}`), { status: response.status });
+      throw Object.assign(new Error(`Gitea refused the login: ${reason}`), {
+        status: response.status,
+      });
     }
     const { access_token, refresh_token, expires_in } = body as Answer;
     return { access_token, refresh_token, expires_at: now() + expires_in * 1000 };
@@ -73,7 +75,10 @@ export function createAuth({ config, origin, storage, fetch, goTo, now }: Depend
   async function renew(old: Tokens) {
     let renewed: Tokens;
     try {
-      renewed = await requestTokens({ grant_type: "refresh_token", refresh_token: old.refresh_token });
+      renewed = await requestTokens({
+        grant_type: "refresh_token",
+        refresh_token: old.refresh_token,
+      });
     } catch (error) {
       // 400 and 401 say that the refresh token is no good. Anything else may pass.
       const status = (error as { status?: number }).status;

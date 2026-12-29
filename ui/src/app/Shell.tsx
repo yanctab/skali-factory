@@ -7,7 +7,8 @@ import { Wordmark } from "./Wordmark";
 
 function hint(projects?: Project[]) {
   if (!projects) return "Loading your projects.";
-  if (projects.length === 0) return "You are not in a project yet. just project <name> makes one, in skali-factory.";
+  if (projects.length === 0)
+    return "You are not in a project yet. just project <name> makes one, in skali-factory.";
   return "Choose a project in the sidebar to open it in Gitea.";
 }
 
@@ -42,12 +43,17 @@ export function Shell({ gitea, giteaAddress, onLogOut }: Props) {
           <nav aria-label="Breadcrumb">
             <span aria-current="page">skáli</span>
           </nav>
-          <a className="flex min-h-10 items-center text-needs-you-text hover:underline" href={giteaAddress}>
+          <a
+            className="flex min-h-10 items-center text-needs-you-text hover:underline"
+            href={giteaAddress}
+          >
             Open in Gitea
           </a>
         </header>
         <div className="px-5 py-10 md:px-8">
-          <h1 className="text-[30px] leading-tight font-bold tracking-[-0.03em] text-balance">Your projects</h1>
+          <h1 className="text-[30px] leading-tight font-bold tracking-[-0.03em] text-balance">
+            Your projects
+          </h1>
           {projects.error ? (
             <Alert>
               <p>Your projects could not be read: {projects.error.message}</p>

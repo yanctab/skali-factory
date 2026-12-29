@@ -2,6 +2,7 @@
 # Checks the scripts and the configuration files, without starting anything.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+source scripts/lib.sh
 
 errors=0
 check() { # <name> <command...>
@@ -45,9 +46,10 @@ done
 check "justfile" just --summary
 check "no pipe into grep -q in the scripts" no_pipe_into_grep_q
 check "compose file, reachable from this machine only" only_local_ports
-check "ui packages" pnpm --dir ui install --frozen-lockfile
-check "ui eslint" pnpm --dir ui run lint
-check "ui types" pnpm --dir ui run types
+check "ui packages" frontend_install
+check "ui format" frontend_prettier --check ui
+check "ui eslint" frontend_eslint ui
+check "ui types" ui/node_modules/.bin/tsc --noEmit -p ui/tsconfig.json
 
 if [[ $errors -ne 0 ]]; then
     echo "$errors lint problem(s)."

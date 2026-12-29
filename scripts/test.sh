@@ -1,8 +1,20 @@
 #!/usr/bin/env bash
 # Starts a Gitea of its own, with its own name, ports and data, checks it and
 # removes it. The factory's Gitea is not touched.
+#
+#   test.sh [--frontend]
+#
+# --frontend runs only the interface's tests: Vitest, and Playwright.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+case "$*" in
+    "") ;;
+    --frontend) exec scripts/test-ui.sh ;;
+    *)
+        echo "usage: just test [--frontend]" >&2
+        exit 2
+        ;;
+esac
 source scripts/test-lib.sh
 
 project=skali-factory-test-$$
@@ -21,7 +33,7 @@ just build > /dev/null
 # the other tests run at the same time
 logs=$(mktemp -d)
 declare -A others
-for name in start project backup admin import sync read-key ui-setup ui; do
+for name in start project backup admin import sync read-key ui-setup ui-tools ui; do
     "scripts/test-$name.sh" > "$logs/$name" 2>&1 &
     others[$name]=$!
 done
