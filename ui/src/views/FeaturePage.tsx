@@ -8,6 +8,7 @@ import { loadBlockers, type Blocker } from "../domain/blockers";
 import { leadOf, loadFeature, textFile } from "../domain/features";
 import { loadStories } from "../domain/stories";
 import { StoryList } from "./StoryList";
+import { StoryPanel } from "./StoryPanel";
 
 // an open blocker is marked: the story waits on it
 function Blockers({ blockers }: { blockers: Blocker[] }) {
@@ -33,7 +34,7 @@ function Blockers({ blockers }: { blockers: Blocker[] }) {
   );
 }
 
-function FeatureStories({ gitea, project, id, issues }: StoriesProps) {
+function FeatureStories({ gitea, project, id }: StoriesProps) {
   // the same as the page of all stories reads
   const stories = useQuery({
     queryKey: ["stories", project],
@@ -65,7 +66,6 @@ function FeatureStories({ gitea, project, id, issues }: StoriesProps) {
       )}
       <StoryList
         stories={its}
-        issues={issues}
         showFeature={false}
         below={(story) => <Blockers blockers={blockers.data?.get(story.number) ?? []} />}
       />
@@ -73,7 +73,7 @@ function FeatureStories({ gitea, project, id, issues }: StoriesProps) {
   );
 }
 
-type StoriesProps = { gitea: Gitea; project: string; id: number; issues: string };
+type StoriesProps = { gitea: Gitea; project: string; id: number };
 
 export function FeaturePage({ gitea, giteaAddress }: { gitea: Gitea; giteaAddress: string }) {
   const { project, n } = useParams() as { project: string; n: string };
@@ -116,12 +116,7 @@ export function FeaturePage({ gitea, giteaAddress }: { gitea: Gitea; giteaAddres
               <Markdown text={lead} from={from} />
             </div>
           )}
-          <FeatureStories
-            gitea={gitea}
-            project={project}
-            id={feature.data.id}
-            issues={`${plan}/issues`}
-          />
+          <FeatureStories gitea={gitea} project={project} id={feature.data.id} />
           {/* a text that is only its first paragraph has nothing more to show */}
           {(rest === null || rest.trim() !== "") && (
             <section aria-labelledby="text" className="mt-8 border-t border-hairline pt-6">
@@ -140,6 +135,7 @@ export function FeaturePage({ gitea, giteaAddress }: { gitea: Gitea; giteaAddres
           )}
         </>
       )}
+      <StoryPanel gitea={gitea} giteaAddress={giteaAddress} project={project} />
     </Page>
   );
 }

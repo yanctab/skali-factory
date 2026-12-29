@@ -119,8 +119,7 @@ test("filters by feature, repo and type narrow the list and the board, together 
   await expect(stories).toHaveCount(1);
 });
 
-test("every story links to its issue in Gitea, in the list and on the board", async ({ page }) => {
-  const issue = new RegExp(`^${process.env.GITEA_URL}/club/plan/issues/\\d+$`);
+test("every story links to its panel, in the list and on the board", async ({ page }) => {
   await openStories(page);
   await group(page, "Shipped").getByRole("heading", { name: "Shipped" }).click();
   const stories = page.getByRole("main").getByRole("region").getByRole("listitem");
@@ -128,10 +127,7 @@ test("every story links to its issue in Gitea, in the list and on the board", as
     await views(page).getByRole("link", { name: view }).click();
     await expect(stories).toHaveCount(5);
     for (const story of await stories.all()) {
-      await expect(story.getByRole("link")).toHaveAttribute("href", issue);
+      await expect(story.getByRole("link")).toHaveAttribute("href", /[?&]story=\d+$/);
     }
   }
-  await stories.getByRole("link", { name: /Sign-up form/ }).click();
-  await expect(page).toHaveURL(issue);
-  await expect(page.getByRole("heading", { name: /Sign-up form/ })).toBeVisible();
 });

@@ -1,14 +1,18 @@
 import type { ReactNode } from "react";
+import { Link } from "react-router";
 import { StatusRing } from "../app/StatusRing";
 import { FeatureChip, TypeLetter } from "../app/StoryMarks";
 import { byStation, type Story } from "../domain/stories";
+import { fromList, useStoryPanel } from "./useStoryPanel";
 
-type RowProps = { story: Story; href: string; showFeature: boolean };
+type RowProps = { story: Story; showFeature: boolean };
 
-function Row({ story, href, showFeature }: RowProps) {
+function Row({ story, showFeature }: RowProps) {
+  const panel = useStoryPanel();
   return (
-    <a
-      href={href}
+    <Link
+      to={panel.to(story.number)}
+      state={fromList}
       className="group/story flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 px-2 py-2 hover:bg-hover"
     >
       <StatusRing status={story.status} />
@@ -21,14 +25,12 @@ function Row({ story, href, showFeature }: RowProps) {
           <FeatureChip feature={story.feature} />
         </span>
       )}
-    </a>
+    </Link>
   );
 }
 
 type Props = {
   stories: Story[];
-  // where the stories are in Gitea
-  issues: string;
   // not on a feature's own page
   showFeature?: boolean;
   // what a page says about a story under its row
@@ -36,7 +38,7 @@ type Props = {
 };
 
 // the stories grouped by station, the most urgent first
-export function StoryList({ stories, issues, showFeature = true, below }: Props) {
+export function StoryList({ stories, showFeature = true, below }: Props) {
   return (
     <div className="mt-6 tabular-nums">
       {byStation(stories).map((group) => (
@@ -59,7 +61,7 @@ export function StoryList({ stories, issues, showFeature = true, below }: Props)
             <ul className="pb-3 pl-6">
               {group.stories.map((story) => (
                 <li key={story.number} className="border-t border-hairline">
-                  <Row story={story} href={`${issues}/${story.number}`} showFeature={showFeature} />
+                  <Row story={story} showFeature={showFeature} />
                   {below?.(story)}
                 </li>
               ))}

@@ -1,7 +1,9 @@
+import { Link } from "react-router";
 import { StatusRing } from "../app/StatusRing";
 import { FeatureChip, TypeLetter } from "../app/StoryMarks";
 import { byColumn, type Story } from "../domain/stories";
 import type { Status } from "../domain/status";
+import { fromList, useStoryPanel } from "./useStoryPanel";
 
 // how many of a long column of shipped stories show before the rest fold
 const few = 3;
@@ -9,10 +11,12 @@ const few = 3;
 // the stations that wait on the developer
 const waitsOnYou: Status[] = ["review", "to-test"];
 
-function Card({ story, href }: { story: Story; href: string }) {
+function Card({ story }: { story: Story }) {
+  const panel = useStoryPanel();
   return (
-    <a
-      href={href}
+    <Link
+      to={panel.to(story.number)}
+      state={fromList}
       className={`group flex flex-col gap-2 rounded-[10px] border bg-pane p-3 hover:bg-hover ${
         story.status === "review" ? "border-needs-you" : "border-border"
       }`}
@@ -26,16 +30,16 @@ function Card({ story, href }: { story: Story; href: string }) {
       <div className="flex">
         <FeatureChip feature={story.feature} />
       </div>
-    </a>
+    </Link>
   );
 }
 
-function Cards({ stories, issues }: { stories: Story[]; issues: string }) {
+function Cards({ stories }: { stories: Story[] }) {
   return (
     <ul className="flex flex-col gap-2">
       {stories.map((story) => (
         <li key={story.number}>
-          <Card story={story} href={`${issues}/${story.number}`} />
+          <Card story={story} />
         </li>
       ))}
     </ul>
@@ -43,7 +47,7 @@ function Cards({ stories, issues }: { stories: Story[]; issues: string }) {
 }
 
 // Read-only: where a story is follows from the work on it, not from a drag.
-export function Board({ stories, issues }: { stories: Story[]; issues: string }) {
+export function Board({ stories }: { stories: Story[] }) {
   return (
     <div className="mt-6 grid gap-3 tabular-nums sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
       {byColumn(stories).map((column) => {
@@ -69,14 +73,14 @@ export function Board({ stories, issues }: { stories: Story[]; issues: string })
             {column.stories.length === 0 ? (
               <p className="px-1 pb-1 text-muted">None</p>
             ) : (
-              <Cards stories={shown} issues={issues} />
+              <Cards stories={shown} />
             )}
             {folded.length > 0 && (
               <details>
                 <summary className="flex min-h-10 cursor-pointer items-center px-1 text-muted hover:text-text">
                   {folded.length} more shipped
                 </summary>
-                <Cards stories={folded} issues={issues} />
+                <Cards stories={folded} />
               </details>
             )}
           </section>

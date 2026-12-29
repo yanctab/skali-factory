@@ -68,16 +68,13 @@ test("a feature's page shows its stories by status", async ({ page }) => {
   ]);
 });
 
-test("every story of a feature links to its issue in Gitea", async ({ page }) => {
+test("every story of a feature links to its panel", async ({ page }) => {
   await openFeature(page, "Members can sign up");
   await region(page, "Shipped").getByRole("heading", { name: "Shipped" }).click();
   for (const title of ["Sign-up form", "Member table"]) {
     // the story's own row, which starts with its number
     const row = page.getByRole("main").getByRole("link", { name: new RegExp(`^\\d+.*${title}`) });
-    await expect(row).toHaveAttribute(
-      "href",
-      new RegExp(`^${process.env.GITEA_URL}/club/plan/issues/\\d+$`),
-    );
+    await expect(row).toHaveAttribute("href", /\/club\/features\/\d+\?story=\d+$/);
   }
 });
 
