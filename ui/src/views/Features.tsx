@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useParams } from "react-router";
+import { Link, useParams } from "react-router";
 import type { Gitea } from "../api/gitea";
 import { Page } from "../app/Page";
 import { ReadError } from "../app/ReadError";
@@ -7,12 +7,14 @@ import { loadFeatures, type Feature } from "../domain/features";
 
 const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
-function Row({ feature, href }: { feature: Feature; href: string }) {
+type RowProps = { feature: Feature; to: string; inGitea: string };
+
+function Row({ feature, to, inGitea }: RowProps) {
   const shipped = feature.total ? (100 * feature.done) / feature.total : 0;
-  return (
-    <a
-      href={href}
-      className="group grid min-h-11 items-center gap-x-6 gap-y-2 px-2 py-3 hover:bg-hover lg:grid-cols-[minmax(0,1fr)_10rem_8rem_10rem]"
+  const page = (
+    <Link
+      to={to}
+      className="group grid min-h-11 min-w-0 flex-1 items-center gap-x-6 gap-y-2 px-2 py-3 hover:bg-hover lg:grid-cols-[minmax(0,1fr)_10rem_8rem_10rem]"
     >
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
         <span className="text-muted">F{feature.id}</span>
@@ -37,7 +39,21 @@ function Row({ feature, href }: { feature: Feature; href: string }) {
       <span className="text-muted lg:text-right">
         Updated <time dateTime={feature.updated}>{day.format(new Date(feature.updated))}</time>
       </span>
+    </Link>
+  );
+  const gitea = (
+    <a
+      href={inGitea}
+      className="flex min-h-10 flex-none items-center px-2 text-needs-you-text hover:underline"
+    >
+      Open in Gitea
     </a>
+  );
+  return (
+    <div className="flex flex-wrap items-center gap-x-2">
+      {page}
+      {gitea}
+    </div>
   );
 }
 
@@ -74,8 +90,9 @@ export function Features({ gitea, giteaAddress }: { gitea: Gitea; giteaAddress: 
             <li key={feature.id}>
               <Row
                 feature={feature}
+                to={`/${project}/features/${feature.id}`}
                 // Gitea's API gives no address for a milestone
-                href={`${giteaAddress}/${project}/plan/milestone/${feature.id}`}
+                inGitea={`${giteaAddress}/${project}/plan/milestone/${feature.id}`}
               />
             </li>
           ))}

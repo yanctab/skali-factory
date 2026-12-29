@@ -33,7 +33,8 @@ test("a feature without stories shows 0 of 0", async ({ page }) => {
 
 test("a feature links to its milestone in Gitea", async ({ page }) => {
   await openClub(page);
-  const link = features(page).getByRole("link", { name: /Members can sign up/ });
+  const feature = features(page).filter({ hasText: "Members can sign up" });
+  const link = feature.getByRole("link", { name: "Open in Gitea" });
   await expect(link).toHaveAttribute("href", /\/club\/plan\/milestone\/\d+$/);
   await link.click();
   await expect(page).toHaveURL(new RegExp(`^${process.env.GITEA_URL}/club/plan/milestone/\\d+$`));

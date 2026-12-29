@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createGitea } from "../api/gitea";
 import issues from "../test/fixtures/issues.json";
 import milestones from "../test/fixtures/milestones.json";
-import { features, loadFeatures } from "./features";
+import { features, leadOf, loadFeatures } from "./features";
 
 const [signUp, invoices] = [1, 2].map((id) =>
   features(milestones, issues).find((feature) => feature.id === id)!,
@@ -50,5 +50,28 @@ describe("the features of a project", () => {
       ["Members can sign up", ["app", "web"]],
       ["Invoices by email", []],
     ]);
+  });
+});
+
+describe("the text of a feature", () => {
+  it("leads with its first paragraph, and keeps the rest", () => {
+    const text =
+      "## What it brings\n\nPeople join **by themselves**,\nwithout help.\n\n- A form\n- A table\n";
+    expect(leadOf(text)).toEqual({
+      lead: "People join **by themselves**,\nwithout help.",
+      rest: "## What it brings\n\n- A form\n- A table\n",
+    });
+  });
+
+  it("has no lead when it has no paragraph", () => {
+    expect(leadOf("## Steps\n\n- One\n- Two\n")).toEqual({
+      lead: null,
+      rest: "## Steps\n\n- One\n- Two\n",
+    });
+  });
+
+  it("does not take a paragraph in a fenced block of code", () => {
+    const text = "```\ncode here\n```\n\nThe real one.\n";
+    expect(leadOf(text)).toEqual({ lead: "The real one.", rest: "```\ncode here\n```\n" });
   });
 });

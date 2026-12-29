@@ -51,3 +51,42 @@ export async function loadFeatures(gitea: Gitea, project: string) {
   ]);
   return features(milestones, stories);
 }
+
+// The text of feature F3 is the file features/F3.md of the plan.
+export const textFile = (id: number) => `features/F${id}.md`;
+
+// a feature and its text, or nothing when the plan has no such feature
+export async function loadFeature(gitea: Gitea, project: string, n: string) {
+  const plan = `/repos/${project}/plan`;
+  const milestone = await gitea.find<Milestone>(`${plan}/milestones/${n}`);
+  if (!milestone) return null;
+  const file = await gitea.find<{ content: string }>(`${plan}/contents/${textFile(milestone.id)}`);
+  return { id: milestone.id, title: milestone.title, text: file && decode(file.content) };
+}
+
+// The first paragraph of a feature's text says what it brings, under the title.
+// A block is a paragraph when it is not a heading, a list, a quote, a table, a
+// rule or code. The rest of the text keeps everything else, in its order.
+export function leadOf(text: string): { lead: string | null; rest: string } {
+  const lines = text.replaceAll("\r", "").split("\n");
+  const notProse = /^\s*(#|[-*+]\s|\d+[.)]\s|>|\||```|~~~|(-{3,}|\*{3,}|_{3,})\s*$)/;
+  let fenced = false;
+  for (let start = 0; start < lines.length; start++) {
+    const line = lines[start];
+    if (/^\s*(```|~~~)/.test(line)) fenced = !fenced;
+    const blockStarts = start === 0 || lines[start - 1].trim() === "";
+    if (fenced || !blockStarts || line.trim() === "" || notProse.test(line)) continue;
+    let end = start;
+    while (end + 1 < lines.length && lines[end + 1].trim() !== "") end++;
+    const before = lines.slice(0, start);
+    const after = lines.slice(end + 1);
+    // the blank line that came before the paragraph goes with it
+    if (before.length > 0 && after.length > 0 && after[0].trim() === "") after.shift();
+    return { lead: lines.slice(start, end + 1).join("\n"), rest: [...before, ...after].join("\n") };
+  }
+  return { lead: null, rest: text };
+}
+
+// Gitea gives a file's content in base64, and atob gives bytes, not characters
+const decode = (content: string) =>
+  new TextDecoder().decode(Uint8Array.from(atob(content), (char) => char.charCodeAt(0)));

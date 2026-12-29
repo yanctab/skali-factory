@@ -4,6 +4,7 @@ import type { Gitea } from "../api/gitea";
 import type { Auth } from "../auth/oauth";
 import { LoginPage } from "./LoginPage";
 import { Shell } from "./Shell";
+import { FeaturePage } from "../views/FeaturePage";
 import { Features } from "../views/Features";
 import { Home } from "../views/Home";
 import { Stories } from "../views/Stories";
@@ -68,6 +69,10 @@ export function App({ auth, gitea, giteaAddress, onLogOut, loginError, onLoginFa
         >
           <Route index element={<Home gitea={gitea} giteaAddress={giteaAddress} />} />
           <Route path=":project" element={<Features gitea={gitea} giteaAddress={giteaAddress} />} />
+          <Route
+            path=":project/features/:n"
+            element={<FeaturePage gitea={gitea} giteaAddress={giteaAddress} />}
+          />
           <Route
             path=":project/stories"
             element={<Stories gitea={gitea} giteaAddress={giteaAddress} />}
