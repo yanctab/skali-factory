@@ -64,25 +64,25 @@ elif ! has_gt || [[ "$(gt --version | head -1)" != "gt version $gt_version "* ]]
     hash -r
     has_gt || { echo "gt is not found: add $HOME/.local/bin to your PATH." >&2; missing=1; }
 fi
-# Node and pnpm build the interface. A Node that is new enough is kept; else this
-# version is installed.
-node_version=24.24.0
-pnpm_version=10.34.10
+# Node and pnpm build the interface, in the major versions that lib.sh says. A
+# Node that is new enough is kept; else this version is installed.
+node_version=22.24.0
 node_is_new_enough() {
     command -v npm > /dev/null 2>&1 &&
-        node -e 'const [major, minor] = process.versions.node.split(".").map(Number)
-                 process.exit(major > 22 || (major === 22 && minor >= 12) ? 0 : 1)' 2> /dev/null
+        node -e 'const wanted = Number(process.argv[1])
+                 const [major, minor] = process.versions.node.split(".").map(Number)
+                 process.exit(major > wanted || (major === wanted && minor >= 22) ? 0 : 1)' "$node_major" 2> /dev/null
 }
 install_node() {
     local arch checksum work file home=$HOME/.local/lib/node-$node_version tool
     case "$(uname -s)-$(uname -m)" in
         Linux-x86_64)
             arch=x64
-            checksum=e18f625c59096773a08eabc889e41a9b44a265478ca3ad36441b66f8216dde17
+            checksum=d97f6cf3dcda8aac8401ffc168b0e6b6debb387a10816752e40e4bc88de33fa2
             ;;
         Linux-aarch64)
             arch=arm64
-            checksum=1d72b6c0f94bed300f455af7a57c373b1b899cf6768c51176b336a200db5de31
+            checksum=2c80687029b236cb3db838be270e061391b6cee0bf32ac9aa303a3f15c405152
             ;;
         *)
             echo "No Node for this machine here: see https://nodejs.org" >&2
@@ -117,7 +117,7 @@ if ! node_is_new_enough; then
 fi
 if ! command -v pnpm > /dev/null 2>&1; then
     # npm checks what it downloads against the registry's checksum
-    npm install --global --prefix "$HOME/.local" "pnpm@$pnpm_version" || missing=1
+    npm install --global --prefix "$HOME/.local" "pnpm@$pnpm_major" || missing=1
     hash -r
     command -v pnpm > /dev/null 2>&1 || { echo "pnpm is not found: add $HOME/.local/bin to your PATH." >&2; missing=1; }
 fi
@@ -129,7 +129,7 @@ fi
 # the interface's tests run in a browser of Playwright's, which needs packages of
 # the system too. It is installed again only when it does not start.
 if command -v pnpm > /dev/null 2>&1; then
-    pnpm --dir ui install --frozen-lockfile || missing=1
+    frontend_install || missing=1
     pnpm --dir ui exec node -e "require('@playwright/test').chromium.launch().then((b) => b.close())" 2> /dev/null ||
         pnpm --dir ui exec playwright install --with-deps chromium || missing=1
 fi

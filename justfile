@@ -92,6 +92,16 @@ build:
 lint:
     @scripts/lint.sh
 
-# start a separate, empty Gitea, check it, and remove it
-test:
-    @scripts/test.sh
+# check one file, quickly
+[positional-arguments]
+lint-file path:
+    @scripts/lint-file.sh "$1"
+
+# write the format of the interface's files
+fmt:
+    @scripts/fmt.sh
+
+# start a separate, empty Gitea, check it, and remove it (--frontend: only the interface's tests)
+[positional-arguments]
+test *args:
+    @scripts/test.sh "$@"

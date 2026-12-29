@@ -2,7 +2,11 @@ import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { createAuth, LoggedOut } from "./oauth";
 
-const config = { client_id: "the-client", scope: "read:user write:issue", gitea: "http://gitea.test" };
+const config = {
+  client_id: "the-client",
+  scope: "read:user write:issue",
+  gitea: "http://gitea.test",
+};
 const origin = "http://interface.test";
 
 // the browser and the network, which are outside the app
@@ -30,7 +34,9 @@ function world() {
   async function logIn() {
     await auth.logIn();
     answers.push(tokens("first", "renew"));
-    await auth.handleCallback(`${origin}/callback?code=abc&state=${gone[0].searchParams.get("state")}`);
+    await auth.handleCallback(
+      `${origin}/callback?code=abc&state=${gone[0].searchParams.get("state")}`,
+    );
   }
   return { auth, stored, gone, tokenRequests, answers, clock, logIn };
 }
@@ -57,7 +63,9 @@ describe("logging in", () => {
     const { auth, gone, tokenRequests, answers } = world();
     await auth.logIn();
     answers.push(tokens("first", "renew"));
-    await auth.handleCallback(`${origin}/callback?code=abc&state=${gone[0].searchParams.get("state")}`);
+    await auth.handleCallback(
+      `${origin}/callback?code=abc&state=${gone[0].searchParams.get("state")}`,
+    );
     const verifier = tokenRequests[0].get("code_verifier")!;
     expect(createHash("sha256").update(verifier).digest("base64url")).toBe(
       gone[0].searchParams.get("code_challenge"),
@@ -98,7 +106,10 @@ describe("an access token that has run out", () => {
     await logIn();
     clock.now = anHour;
     answers.push(tokens("second", "renew-again"));
-    expect(await Promise.all([auth.accessToken(), auth.accessToken()])).toEqual(["second", "second"]);
+    expect(await Promise.all([auth.accessToken(), auth.accessToken()])).toEqual([
+      "second",
+      "second",
+    ]);
   });
 
   it("logs out when Gitea refuses the refresh token", async () => {

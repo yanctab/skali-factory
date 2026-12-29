@@ -5,7 +5,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/test-lib.sh
 
-pnpm --dir ui run test || errors=$((errors + 1))
+# in a shell of its own: lib.sh points at your configuration, not the test's
+(source scripts/lib.sh && frontend_install)
+pnpm --dir ui exec vitest run || errors=$((errors + 1))
 
 own_gitea ui "${FACTORY_UI_E2E_PORT:-24000}"
 just dev > /dev/null
@@ -38,6 +40,6 @@ for org in club demo notes; do
 done
 
 UI_URL=http://skali-factory.localhost:$FACTORY_UI_PORT GITEA_URL=$base PERSON_PASSWORD=$password \
-    pnpm --dir ui run e2e || errors=$((errors + 1))
+    pnpm --dir ui exec playwright test || errors=$((errors + 1))
 
 [[ $errors -eq 0 ]]

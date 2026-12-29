@@ -1,11 +1,70 @@
+import { useEffect, useRef, type ReactNode } from "react";
+import { BrowserRouter, Navigate, Route, Routes, useNavigate } from "react-router";
 import type { Gitea } from "../api/gitea";
 import type { Auth } from "../auth/oauth";
 import { LoginPage } from "./LoginPage";
 import { Shell } from "./Shell";
 
-type Props = { auth: Auth; gitea: Gitea; giteaAddress: string; onLogOut: () => void; loginError?: string };
+type Props = {
+  auth: Auth;
+  gitea: Gitea;
+  giteaAddress: string;
+  onLogOut: () => void;
+  loginError?: string;
+  onLoginFailed: (message: string) => void;
+};
 
-export function App({ auth, gitea, giteaAddress, onLogOut, loginError }: Props) {
-  if (!auth.loggedIn()) return <LoginPage error={loginError} onLogIn={() => void auth.logIn()} />;
-  return <Shell gitea={gitea} giteaAddress={giteaAddress} onLogOut={onLogOut} />;
+// These ask when they are shown: the login changes while the app runs.
+function LoggedOutOnly({ auth, children }: { auth: Auth; children: ReactNode }) {
+  return auth.loggedIn() ? <Navigate to="/" replace /> : children;
+}
+
+function LoggedInOnly({ auth, children }: { auth: Auth; children: ReactNode }) {
+  return auth.loggedIn() ? children : <Navigate to="/login" replace />;
+}
+
+// Gitea sends the browser back here after the login
+function Callback({ auth, onFailed }: { auth: Auth; onFailed: (message: string) => void }) {
+  const navigate = useNavigate();
+  const handled = useRef(false);
+  useEffect(() => {
+    // the code is good only once
+    if (handled.current) return;
+    handled.current = true;
+    auth.handleCallback(location.href).then(
+      () => navigate("/", { replace: true }),
+      (error: Error) => {
+        onFailed(error.message);
+        navigate("/login", { replace: true });
+      },
+    );
+  }, [auth, navigate, onFailed]);
+  return null;
+}
+
+export function App({ auth, gitea, giteaAddress, onLogOut, loginError, onLoginFailed }: Props) {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route
+          path="/login"
+          element={
+            <LoggedOutOnly auth={auth}>
+              <LoginPage error={loginError} onLogIn={() => void auth.logIn()} />
+            </LoggedOutOnly>
+          }
+        />
+        <Route path="/callback" element={<Callback auth={auth} onFailed={onLoginFailed} />} />
+        <Route
+          path="/"
+          element={
+            <LoggedInOnly auth={auth}>
+              <Shell gitea={gitea} giteaAddress={giteaAddress} onLogOut={onLogOut} />
+            </LoggedInOnly>
+          }
+        />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </BrowserRouter>
+  );
 }

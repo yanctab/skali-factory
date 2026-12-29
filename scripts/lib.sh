@@ -21,6 +21,28 @@ has_gt() {
     grep -q '^https://gitea.com/gitea/cli/' <<< "$version"
 }
 
+# The Node and pnpm major versions of the interface, the same as skali's
+node_major=22
+# shellcheck disable=SC2034  # used by setup.sh
+pnpm_major=10
+
+# Installs what the interface needs, and brings ui/pnpm-lock.yaml up to date
+# with a changed ui/package.json. On GitHub's machines pnpm only checks it.
+frontend_install() {
+    command -v pnpm > /dev/null 2>&1 || { echo "pnpm is missing. Install it with just setup." >&2; return 1; }
+    pnpm --dir ui install --loglevel=warn --config.confirmModulesPurge=false >&2
+}
+
+# Runs the interface's Prettier with its configuration.
+frontend_prettier() {
+    ui/node_modules/.bin/prettier --config ui/lint/prettier.json "$@"
+}
+
+# Runs the interface's ESLint with its configuration. A warning fails, too.
+frontend_eslint() {
+    ui/node_modules/.bin/eslint --config ui/lint/eslint.config.js --max-warnings 0 "$@"
+}
+
 compose() {
     docker compose --env-file "$env_file" -f gitea/compose.yaml "$@"
 }

@@ -22,7 +22,9 @@ export function ProjectList({ projects, gitea }: { projects: Project[]; gitea: s
               {project.name[0]}
             </span>
             <span className="truncate">{project.name}</span>
-            {project.madeUp && <span className="ml-auto flex-none text-xs text-muted">made-up data</span>}
+            {project.madeUp && (
+              <span className="ml-auto flex-none text-xs text-muted">made-up data</span>
+            )}
           </a>
         </li>
       ))}

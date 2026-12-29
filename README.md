@@ -12,7 +12,10 @@ just dev           # start Gitea, its MCP server and the interface
 just admin <name>  # make your login, and let your git in without a password
 just stop          # stop them; the data is kept
 just lint          # check the scripts, the configuration files and the interface
+just lint-file <p> # check one file
+just fmt           # write the format of the interface's files
 just test          # test everything, on Gitea instances of their own
+just test --frontend  # only the interface's tests
 ```
 
 Gitea is at http://skali-gitea.localhost:3000. Only this machine can reach it, and
@@ -47,6 +50,43 @@ it all up:
   each scope is in `scripts/gitea.sh`.
 
 `FACTORY_UI_PORT` takes another port than 3002.
+
+### How it is set up
+
+It is set up and handled like skali's
+frontend, so that who knows one knows the other.
+
+As in skali:
+
+- One function in `scripts/lib.sh`, `frontend_install`, installs the packages.
+  Setup, lint, test and build call it, so a changed `ui/package.json` updates
+  `ui/pnpm-lock.yaml` through the recipes. On GitHub pnpm only checks the
+  lockfile.
+- `package.json` has ranged versions, TypeScript on 5.9, and no scripts of its
+  own: the scripts in `scripts/` call the tools.
+- Node 22 and pnpm 10, named in `scripts/lib.sh`.
+- The settings are in `ui/lint/`: ESLint, where a warning fails too, Prettier
+  with `printWidth` 100, and the base of `ui/tsconfig.json`.
+- `react-router` for the pages, and fonts from `@fontsource` packages.
+
+Different on purpose:
+
+- **TanStack Query** loads the data. It is Gitea's, read with the token of who
+  is logged in: caching, refetching, polling and a login that ran out are in
+  one place.
+- **No API client package.** Gitea's API is not ours to describe, and
+  `src/api/gitea.ts` is enough.
+- **One package, no workspace:** there is one app, and no kit or tiles.
+- **Playwright runs inside `just test`,** against a Gitea of its own, which
+  starts in seconds. The login through Gitea can only be tested in a browser.
+- **The build is in `ui/dist`,** which Caddy serves: there are no variants.
+- **Node comes from a checked archive into `~/.local`,** not from an apt
+  repository, so it needs no sudo. Setup keeps a Node that is 22.22 or newer,
+  which `react-router` needs.
+- **More checks:** the react-hooks lint rules, `noUnusedLocals` and
+  `noUnusedParameters`. skali's own lint rules are about its tiles,
+  translations and themes, which are not here.
+- **No Dependabot:** GitHub only gets `main`, through `just sync`.
 
 ## Your login
 

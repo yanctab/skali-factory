@@ -31,25 +31,25 @@ frontend-design skill.
 
 Use these roles, never a colour outside them.
 
-| Role | Value | Use |
-|---|---|---|
-| Ground | `#0D0E11` | behind everything |
-| Pane | `#131418` | the raised content pane |
-| Raised | `#16171B` | cards, the board's columns, the menu |
-| Hover, selected | `#1A1C21` | a row under the pointer, the current page |
-| Border | `#24262C` | the pane, cards, chips |
-| Hairline | `#1E2025` | lines between rows and sections |
-| Strong border | `#6B6E75` | the secondary button, the menu |
-| Text | `#ECEDEF` | |
-| Secondary text | `#C9CCD3` | |
-| Muted text | `#9A9DA6` | notes, counts |
-| Faint text | `#7C808A` | labels of sections; never smaller than 12 px |
-| Needs you | `#3FBFB0`, text `#5FCFC2`, button `#2FA899` on `#03201C` | the count, Review and Testing, the primary action, focus |
-| Building | `#7FA6E6`, bar `#4F78BF` | agents at work |
-| Testing | `#A9C8E8`, bar `#7FA3C6` | merged, waits on a test |
-| Queued | `#A3A7B0`, bar `#4A4E57` | ready for an agent, or blocked |
-| Shipped, passed | `#7CC79F`, bar and Pass `#4E9E78` on `#04170E` | done, checks that passed |
-| Went wrong | `#E58A8D`, mark `#D9787C` | sent back, a failed check, a bug |
+| Role            | Value                                                    | Use                                                      |
+| --------------- | -------------------------------------------------------- | -------------------------------------------------------- |
+| Ground          | `#0D0E11`                                                | behind everything                                        |
+| Pane            | `#131418`                                                | the raised content pane                                  |
+| Raised          | `#16171B`                                                | cards, the board's columns, the menu                     |
+| Hover, selected | `#1A1C21`                                                | a row under the pointer, the current page                |
+| Border          | `#24262C`                                                | the pane, cards, chips                                   |
+| Hairline        | `#1E2025`                                                | lines between rows and sections                          |
+| Strong border   | `#6B6E75`                                                | the secondary button, the menu                           |
+| Text            | `#ECEDEF`                                                |                                                          |
+| Secondary text  | `#C9CCD3`                                                |                                                          |
+| Muted text      | `#9A9DA6`                                                | notes, counts                                            |
+| Faint text      | `#7C808A`                                                | labels of sections; never smaller than 12 px             |
+| Needs you       | `#3FBFB0`, text `#5FCFC2`, button `#2FA899` on `#03201C` | the count, Review and Testing, the primary action, focus |
+| Building        | `#7FA6E6`, bar `#4F78BF`                                 | agents at work                                           |
+| Testing         | `#A9C8E8`, bar `#7FA3C6`                                 | merged, waits on a test                                  |
+| Queued          | `#A3A7B0`, bar `#4A4E57`                                 | ready for an agent, or blocked                           |
+| Shipped, passed | `#7CC79F`, bar and Pass `#4E9E78` on `#04170E`           | done, checks that passed                                 |
+| Went wrong      | `#E58A8D`, mark `#D9787C`                                | sent back, a failed check, a bug                         |
 
 - Tints of a role are the role at low alpha: about 5 % for a ground, 10–14 %
   for a chip, 35–45 % for its border.
@@ -62,34 +62,35 @@ Use these roles, never a colour outside them.
 Dark comes first. When the system is light, the same roles take these values;
 a role that is not listed keeps the value above.
 
-| Role | Light |
-|---|---|
-| Ground | `#E9EAEE` |
-| Pane | `#FFFFFF` |
-| Raised | `#F4F5F7` |
-| Hover, selected | `#DFE1E6` |
-| Border | `#D5D7DE` |
-| Hairline | `#E7E8EC` |
-| Strong border | `#84878F` |
-| Text | `#17181C` |
-| Secondary text | `#3A3D45` |
-| Muted text | `#52565F` |
-| Faint text | `#5F636D` |
-| Needs you | `#1F8F81`, text `#0E665C`, button `#2C9C8E` on `#03201C` |
-| Building | `#2A549A` |
-| Testing | `#3F6485` |
-| Queued | `#50545D` |
-| Shipped, passed | `#1F7A4F` |
-| Went wrong | `#B3383D`, mark `#C4474C` |
+| Role            | Light                                                    |
+| --------------- | -------------------------------------------------------- |
+| Ground          | `#E9EAEE`                                                |
+| Pane            | `#FFFFFF`                                                |
+| Raised          | `#F4F5F7`                                                |
+| Hover, selected | `#DFE1E6`                                                |
+| Border          | `#D5D7DE`                                                |
+| Hairline        | `#E7E8EC`                                                |
+| Strong border   | `#84878F`                                                |
+| Text            | `#17181C`                                                |
+| Secondary text  | `#3A3D45`                                                |
+| Muted text      | `#52565F`                                                |
+| Faint text      | `#5F636D`                                                |
+| Needs you       | `#1F8F81`, text `#0E665C`, button `#2C9C8E` on `#03201C` |
+| Building        | `#2A549A`                                                |
+| Testing         | `#3F6485`                                                |
+| Queued          | `#50545D`                                                |
+| Shipped, passed | `#1F7A4F`                                                |
+| Went wrong      | `#B3383D`, mark `#C4474C`                                |
 
 The shadow of the pane is `rgb(23 24 28 / 10%)` in light.
 
 ## Type
 
-- **Geist**, one family, from Google Fonts, with `system-ui` as the fallback.
+- **Geist**, one family, served by the interface itself (from
+  `@fontsource-variable/geist`), with `system-ui` as the fallback.
 - Body 14 px. Labels and notes 12–13 px. Section headings 16 px, weight 600.
   Page titles 30–32 px, weight 700, letter spacing −0.03 em, `text-wrap:
-  balance`.
+balance`.
 - Figures are tabular (`font-variant-numeric: tabular-nums`). No monospace
   face.
 - Sentence case everywhere. No labels in capitals.
@@ -109,13 +110,13 @@ The shadow of the pane is `rgb(23 24 28 / 10%)` in light.
 
 The five **stations** are the same on every screen:
 
-| Station | In Gitea |
-|---|---|
-| Queued | open, in *Todo* |
-| Building | in *In progress*, no open pull request |
-| Review | in *In progress*, with an open pull request |
-| Testing | in *To test* |
-| Shipped | closed, in *Done* |
+| Station  | In Gitea                                    |
+| -------- | ------------------------------------------- |
+| Queued   | open, in _Todo_                             |
+| Building | in _In progress_, no open pull request      |
+| Review   | in _In progress_, with an open pull request |
+| Testing  | in _To test_                                |
+| Shipped  | closed, in _Done_                           |
 
 - A story is "Story 58", a feature "Feature F9". No `#` in front of numbers.
 - The developer's decisions are named by what they do: "Approve and merge",
@@ -265,3 +266,17 @@ The five **stations** are the same on every screen:
 - A visible focus ring, 2 px turquoise.
 - Targets at least 40 px high for actions, 44 px where touch matters.
 - With Reduce Motion on, nothing moves by itself.
+
+## How it is set up
+
+React, Vite, Tailwind CSS and TypeScript, with `react-router` for the pages and
+Geist from an `@fontsource` package. The README says how it is set up in full.
+
+- **It follows skali's frontend** in its install function, versions, Node and
+  pnpm, ESLint, Prettier and TypeScript settings, recipes, routing and
+  self-hosted fonts.
+- **It differs on purpose:** TanStack Query for Gitea's data, no API client
+  package, one package and no workspace, Playwright inside `just test`, the
+  build in `ui/dist`, Node from a checked archive, the react-hooks and
+  unused-code checks, no lint rules of skali's own, and no Dependabot.
+- **The theme is this file's own.** skali's kit is not used.

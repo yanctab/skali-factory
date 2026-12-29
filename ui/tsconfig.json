@@ -1,16 +1,9 @@
 {
+  "extends": "./lint/base.tsconfig.json",
   "compilerOptions": {
-    "target": "ES2023",
-    "lib": ["ES2023", "DOM", "DOM.Iterable"],
-    "module": "ESNext",
-    "moduleResolution": "bundler",
-    "jsx": "react-jsx",
     "types": ["node", "vite/client"],
-    "strict": true,
     "noUnusedLocals": true,
-    "noUnusedParameters": true,
-    "noEmit": true,
-    "skipLibCheck": true
+    "noUnusedParameters": true
   },
   "include": ["src", "e2e", "*.config.ts"]
 }

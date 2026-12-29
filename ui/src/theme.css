@@ -65,7 +65,7 @@
   --color-faint: var(--faint);
   --color-strong: var(--strong);
   --color-wrong: var(--wrong);
-  --font-sans: Geist, system-ui, sans-serif;
+  --font-sans: "Geist Variable", system-ui, sans-serif;
   --shadow-pane: 0 24px 60px var(--pane-shadow);
 }
 
@@ -74,7 +74,11 @@
     min-height: 100vh;
     /* one faint glow at the top, behind the pane */
     background:
-      radial-gradient(70% 260px at 50% 0, color-mix(in srgb, var(--needs-you) 5%, transparent), transparent)
+      radial-gradient(
+          70% 260px at 50% 0,
+          color-mix(in srgb, var(--needs-you) 5%, transparent),
+          transparent
+        )
         no-repeat,
       var(--ground);
     color: var(--text);

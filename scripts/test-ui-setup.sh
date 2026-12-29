@@ -18,6 +18,9 @@ result() { # <command...>; "done" or "refused"
 just build > /dev/null 2>&1 || true
 expect "just build builds the interface into ui/dist" "done" "$(result test -s ui/dist/index.html)"
 
+expect "the built index.html names no outside host" "" \
+    "$(grep -oE '(https?:)?//[A-Za-z0-9-]+\.[A-Za-z0-9.-]+' ui/dist/index.html | sort -u || true)"
+
 # as on a new machine
 rm -rf ui/dist
 ui=http://skali-factory.localhost:$FACTORY_UI_PORT
