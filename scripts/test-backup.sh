@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 source scripts/test-lib.sh
-own_gitea backup "${FACTORY_BACKUP_PORT:-17000}"
+own_gitea backup
 settings=$XDG_CONFIG_HOME/skali-factory
 export FACTORY_BACKUP_DIR=$XDG_CONFIG_HOME/backups
 

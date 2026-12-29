@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 source scripts/test-lib.sh
-own_gitea start "${FACTORY_START_PORT:-14000}"
+own_gitea start
 
 agent_login() {
     agent_status GET /user

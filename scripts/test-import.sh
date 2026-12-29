@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 source scripts/test-lib.sh
-own_gitea import "${FACTORY_IMPORT_PORT:-19000}"
+own_gitea import
 hub=$XDG_CONFIG_HOME/github
 mkdir "$hub" "$hub/bin"
 export hub

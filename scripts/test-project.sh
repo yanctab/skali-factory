@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/test-lib.sh
-own_gitea project "${FACTORY_PROJECT_PORT:-15000}"
+own_gitea project
 
 project() {
     scripts/project.sh "$@" 2>&1

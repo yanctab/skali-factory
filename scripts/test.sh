@@ -18,9 +18,7 @@ esac
 source scripts/test-lib.sh
 
 project=skali-factory-test-$$
-export FACTORY_HTTP_PORT=${FACTORY_TEST_HTTP_PORT:-13000}
-export FACTORY_SSH_PORT=${FACTORY_TEST_SSH_PORT:-12222}
-export FACTORY_MCP_PORT=${FACTORY_TEST_MCP_PORT:-13001}
+claim_ports
 export GITEA_SECRET_KEY=only-for-the-test
 base=http://skali-gitea.localhost:$FACTORY_HTTP_PORT
 mcp=http://skali-gitea-mcp.localhost:$FACTORY_MCP_PORT/mcp
@@ -29,11 +27,11 @@ compose() {
     docker compose --env-file /dev/null -p "$project" -f gitea/compose.yaml "$@"
 }
 # once, so that the tests do not all build the interface at the same time
-just build > /dev/null
+scripts/build.sh --if-stale > /dev/null
 # the other tests run at the same time
 logs=$(mktemp -d)
 declare -A others
-for name in start project backup admin import sync read-key ui-setup ui-tools ui; do
+for name in start project backup admin import sync read-key ui-setup ui-tools ports ui; do
     "scripts/test-$name.sh" > "$logs/$name" 2>&1 &
     others[$name]=$!
 done

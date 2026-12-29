@@ -30,7 +30,8 @@ pnpm_major=10
 # with a changed ui/package.json. On GitHub's machines pnpm only checks it.
 frontend_install() {
     command -v pnpm > /dev/null 2>&1 || { echo "pnpm is missing. Install it with just setup." >&2; return 1; }
-    pnpm --dir ui install --loglevel=warn --config.confirmModulesPurge=false >&2
+    # two installs into the same node_modules at once can break it
+    flock ui pnpm --dir ui install --loglevel=warn --config.confirmModulesPurge=false >&2
 }
 
 # Runs the interface's Prettier with its configuration.
