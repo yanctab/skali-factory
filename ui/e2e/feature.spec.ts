@@ -117,3 +117,14 @@ for (const width of [1440, 375]) {
     });
   }
 }
+
+test("the breadcrumb leads to the project's features", async ({ page, baseURL }) => {
+  await openFeature(page, "Members can sign up");
+  const breadcrumb = page.getByRole("navigation", { name: "Breadcrumb" });
+  await expect(breadcrumb.getByRole("link", { name: "club" })).toHaveAttribute("href", "/club");
+  await expect(breadcrumb.getByRole("link", { name: "Features" })).toHaveAttribute("href", "/club");
+  // the page itself is not a link
+  await expect(breadcrumb.getByRole("link")).toHaveCount(2);
+  await breadcrumb.getByRole("link", { name: "Features" }).click();
+  await expect(page).toHaveURL(`${baseURL}/club`);
+});

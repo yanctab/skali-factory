@@ -17,9 +17,8 @@ export function projects(orgs: Org[], repos: Repo[]): Project[] {
 
 export async function loadProjects(gitea: Gitea) {
   const orgs = await gitea.list<Org>("/user/orgs");
-  const plans = await Promise.all(orgs.map((org) => gitea.find<Repo>(`/repos/${org.name}/plan`)));
-  return projects(
-    orgs,
-    plans.filter((repo) => repo !== null),
-  );
+  // the list of repos, and not the plan itself: asking for a repo that is not
+  // there is a 404, which the browser logs as an error
+  const repos = await Promise.all(orgs.map((org) => gitea.list<Repo>(`/orgs/${org.name}/repos`)));
+  return projects(orgs, repos.flat());
 }

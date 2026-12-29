@@ -8,8 +8,9 @@ export async function signIn(page: Page) {
   await page.locator("#password").fill(process.env.PERSON_PASSWORD!);
   await page.getByRole("button", { name: "Sign In" }).click();
   const authorize = page.getByRole("button", { name: "Authorize Application" });
-  const projects = page.getByRole("navigation", { name: "Projects" });
-  await expect(authorize.or(projects)).toBeVisible();
+  // there on every page of a login, also when the projects cannot be read
+  const loggedIn = page.getByRole("button", { name: "Log out" });
+  await expect(authorize.or(loggedIn)).toBeVisible();
   if (await authorize.isVisible()) await authorize.click();
 }
 

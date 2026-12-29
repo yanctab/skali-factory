@@ -36,7 +36,7 @@ through Gitea, which asks you the first time to approve it. After that the
 interface logs in by itself for as long as your login in Gitea lasts, also in a
 new tab, until you click Log out. You see your
 projects in the sidebar: the organisations you are a member of that have a
-`plan` repo. A project shows its features: each milestone of its plan, with
+`plan` repo. A project shows its features, each a milestone of its plan, by number, with
 how many stories are done, its repos and its last update. A feature's page
 shows its number and title, the first paragraph of its text from
 `features/F<n>.md` as what it brings, its stories grouped by station with what

@@ -47,10 +47,41 @@ test("after Log out, a new tab does not log in until Log in is clicked", async (
   await expect(tab.getByRole("navigation", { name: "Projects" })).toBeVisible();
 });
 
+test("after Log out, Log in brings you back to the page you were on", async ({ page, baseURL }) => {
+  await logIn(page);
+  await page.goto("/club");
+  await page.getByRole("button", { name: "Log out" }).click();
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page.getByRole("navigation", { name: "Projects" })).toBeVisible();
+  await expect(page).toHaveURL(`${baseURL}/club`);
+});
+
 test("a new tab logs in with no click while Gitea's login lasts", async ({ page, baseURL }) => {
   await logIn(page);
   const tab = await page.context().newPage();
   await tab.goto("/club/stories");
   await expect(tab.getByRole("navigation", { name: "Projects" })).toBeVisible();
   await expect(tab).toHaveURL(`${baseURL}/club/stories`);
+});
+
+test("after Gitea refuses, Log in brings you back to the page that was opened", async ({
+  page,
+  baseURL,
+}) => {
+  // refused once, and then let through
+  await page.route(
+    `${gitea}/login/oauth/authorize?**`,
+    (route) => {
+      const state = new URL(route.request().url()).searchParams.get("state")!;
+      const answer = new URLSearchParams({ error: "access_denied", state });
+      return route.fulfill({ status: 302, headers: { location: `${baseURL}/callback?${answer}` } });
+    },
+    { times: 1 },
+  );
+  await page.goto("/club/stories");
+  await expect(page.getByRole("alert")).toBeVisible();
+  await page.getByRole("button", { name: "Log in" }).click();
+  await page.waitForURL(`${gitea}/**`);
+  await signIn(page);
+  await expect(page).toHaveURL(`${baseURL}/club/stories`);
 });

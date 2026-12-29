@@ -23,8 +23,8 @@ export type Story = { milestone: { id: number } | null; labels: { name: string }
 export const repoOf = (story: Pick<Story, "labels">) =>
   story.labels.find((label) => label.name.startsWith("repo/"))?.name.slice("repo/".length);
 
-// A feature is a milestone of the plan, and it counts and sorts as
-// `skali-work feature list` does.
+// A feature is a milestone of the plan, and it counts as `skali-work feature
+// list` does. They are listed in the order of their number: F9 before F10.
 export function features(milestones: Milestone[], stories: Story[]): Feature[] {
   return milestones
     .map((milestone) => ({
@@ -41,7 +41,7 @@ export function features(milestones: Milestone[], stories: Story[]): Feature[] {
       ].sort(),
       updated: milestone.updated_at,
     }))
-    .sort((a, b) => Date.parse(b.updated) - Date.parse(a.updated));
+    .sort((a, b) => a.id - b.id);
 }
 
 export async function loadFeatures(gitea: Gitea, project: string) {
@@ -60,8 +60,23 @@ export async function loadFeature(gitea: Gitea, project: string, n: string) {
   const plan = `/repos/${project}/plan`;
   const milestone = await gitea.find<Milestone>(`${plan}/milestones/${n}`);
   if (!milestone) return null;
-  const file = await gitea.find<{ content: string }>(`${plan}/contents/${textFile(milestone.id)}`);
-  return { id: milestone.id, title: milestone.title, text: file && decode(file.content) };
+  const text = await readText(gitea, plan, milestone.id);
+  return { id: milestone.id, title: milestone.title, text };
+}
+
+type Entry = { name: string; type: string };
+
+// A file that is not there is no fault, but asking for it is a 404, which the
+// browser logs as an error. So the folders are listed first, and the file is
+// read only when they have it.
+async function readText(gitea: Gitea, plan: string, id: number) {
+  const [folder, name] = textFile(id).split("/");
+  const root = await gitea.find<Entry[]>(`${plan}/contents`);
+  if (!root?.some((entry) => entry.name === folder && entry.type === "dir")) return null;
+  const features = await gitea.get<Entry[]>(`${plan}/contents/${folder}`);
+  if (!features.some((entry) => entry.name === name && entry.type === "file")) return null;
+  const file = await gitea.get<{ content: string }>(`${plan}/contents/${textFile(id)}`);
+  return decode(file.content);
 }
 
 // The first paragraph of a feature's text says what it brings, under the title.

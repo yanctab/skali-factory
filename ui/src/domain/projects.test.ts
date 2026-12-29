@@ -15,19 +15,29 @@ describe("the projects", () => {
     expect(projects([{ name: "demo" }], [plan("demo")])).toEqual([{ name: "demo", madeUp: true }]);
   });
 
-  it("include those after the first page of organisations", async () => {
-    const orgs = Array.from({ length: 51 }, (_, i) => ({ name: `org-${i}` }));
-    // Gitea, which is outside the app
-    const gitea = createGitea(
+  // Gitea, which is outside the app: each organisation has the repos given here
+  const giteaWith = (orgs: { name: string }[], reposOf: (org: string) => Response) =>
+    createGitea(
       async (input) => {
         const url = new URL(String(input), "http://interface.test");
-        const repo = url.pathname.match(/\/repos\/(.+)\/plan$/);
-        if (repo) return Response.json(plan(repo[1]));
+        const repos = url.pathname.match(/\/orgs\/(.+)\/repos$/);
+        if (repos) return reposOf(repos[1]);
         const page = Number(url.searchParams.get("page"));
         return Response.json(orgs.slice((page - 1) * 50, page * 50));
       },
       async () => "token",
     );
+
+  it("include those after the first page of organisations", async () => {
+    const orgs = Array.from({ length: 51 }, (_, i) => ({ name: `org-${i}` }));
+    const gitea = giteaWith(orgs, (org) => Response.json([plan(org)]));
     expect(await loadProjects(gitea)).toHaveLength(51);
+  });
+
+  it("are not read when the repos of an organisation cannot be", async () => {
+    const gitea = giteaWith([{ name: "club" }], () =>
+      Response.json({ message: "database is locked" }, { status: 500 }),
+    );
+    await expect(loadProjects(gitea)).rejects.toThrow("database is locked");
   });
 });

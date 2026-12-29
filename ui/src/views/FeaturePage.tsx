@@ -89,7 +89,11 @@ export function FeaturePage({ gitea, giteaAddress }: { gitea: Gitea; giteaAddres
   const from = id === undefined ? plan : `${plan}/src/branch/main/${textFile(id)}`;
   return (
     <Page
-      breadcrumb={[project, "Features", `Feature F${n}`]}
+      breadcrumb={[
+        { name: project, to: `/${project}` },
+        { name: "Features", to: `/${project}` },
+        `Feature F${n}`,
+      ]}
       inGitea={`${plan}/milestone/${n}`}
       title={feature.data ? `F${feature.data.id} ${feature.data.title}` : `Feature F${n}`}
     >

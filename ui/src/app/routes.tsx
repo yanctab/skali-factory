@@ -29,16 +29,24 @@ function LoggedInOnly({ auth, children }: { auth: Auth; children: ReactNode }) {
   return <Navigate to="/login" replace state={{ page: pathname + search + hash }} />;
 }
 
+// the page that the login was asked for, to come back to
+const useAskedPage = () => (useLocation().state as { page?: string } | null)?.page;
+
 // Starts the login with no click, and shows nothing while the browser leaves
 function LogInByItself({ auth }: { auth: Auth }) {
-  const { state } = useLocation();
+  const page = useAskedPage();
   const started = useRef(false);
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    void auth.logIn((state as { page?: string } | null)?.page);
-  }, [auth, state]);
+    void auth.logIn(page);
+  }, [auth, page]);
   return null;
+}
+
+function LogInOnClick({ auth, error }: { auth: Auth; error?: string }) {
+  const page = useAskedPage();
+  return <LoginPage error={error} onLogIn={() => void auth.logIn(page)} />;
 }
 
 // Gitea sends the browser back here after the login
@@ -51,9 +59,10 @@ function Callback({ auth, onFailed }: { auth: Auth; onFailed: (message: string) 
     handled.current = true;
     auth.handleCallback(location.href).then(
       (page) => navigate(page, { replace: true }),
-      (error: Error) => {
+      (error: Error & { page?: string }) => {
         onFailed(error.message);
-        navigate("/login", { replace: true });
+        // Log in brings the browser back to where the refused login started
+        navigate("/login", { replace: true, state: { page: error.page } });
       },
     );
   }, [auth, navigate, onFailed]);
@@ -72,7 +81,7 @@ export function App({ auth, gitea, giteaAddress, onLogOut, loginError, onLoginFa
               {auth.logsInByItself() && !loginError ? (
                 <LogInByItself auth={auth} />
               ) : (
-                <LoginPage error={loginError} onLogIn={() => void auth.logIn()} />
+                <LogInOnClick auth={auth} error={loginError} />
               )}
             </LoggedOutOnly>
           }
