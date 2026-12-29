@@ -31,7 +31,7 @@ scripts/build.sh --if-stale > /dev/null
 # the other tests run at the same time
 logs=$(mktemp -d)
 declare -A others
-for name in start project backup admin import sync read-key ui-setup ui-tools ports ui; do
+for name in start project backup admin import sync read-key ui-setup ui-tools ports ui just; do
     "scripts/test-$name.sh" > "$logs/$name" 2>&1 &
     others[$name]=$!
 done

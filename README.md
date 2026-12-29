@@ -6,6 +6,17 @@ Work happens here; GitHub gets `main` when you sync it.
 
 ## Start
 
+`just` runs every task here, setup included, so it comes first. On Ubuntu
+24.04 or newer:
+
+```sh
+sudo apt-get update && sudo apt-get install -y just
+```
+
+Where the packages have no `just`, or one that is too old, see
+https://just.systems: `just setup` says which version it needs. Then, in this
+repo:
+
 ```sh
 just setup         # check and install the tools
 just dev           # start Gitea, its MCP server and the interface

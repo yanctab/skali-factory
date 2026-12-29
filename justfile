@@ -1,10 +1,13 @@
 # skali-factory: every task goes through a recipe here.
 # Recipes are thin; the logic is in scripts/.
 
+# Only what the just of Ubuntu 24.04 knows: scripts/test-just.sh checks it with
+# that version. A newer feature makes it stop before any recipe can say why.
 set shell := ["bash", "-euo", "pipefail", "-c"]
+# a recipe that passes "$1" or "$@" to its script gets its arguments as they are
+set positional-arguments
 
-# list the recipes
-[default]
+# list the recipes (the first one, so it runs when none is given)
 list:
     @{{ just_executable() }} --justfile "{{ justfile() }}" --list
 
@@ -33,17 +36,14 @@ backup:
     @scripts/backup.sh make
 
 # choose where the backups go: it shows which drives there are, and asks
-[positional-arguments]
 backup-folder path="":
     @scripts/backup.sh folder "$1"
 
 # back up every day from now on, at 12:00 or the time you give
-[positional-arguments]
 backup-daily time="12:00":
     @scripts/backup.sh daily "$1"
 
 # put back a backup; what is there now is saved first
-[positional-arguments]
 restore file:
     @scripts/backup.sh restore "$1"
 
@@ -60,27 +60,22 @@ project name:
     @scripts/project.sh project "{{ name }}"
 
 # add a repo to a project: a new one, or a copy of main from a path or an address
-[positional-arguments]
 repo project name from="":
     @scripts/project.sh repo "$@"
 
 # make a key that can only read one repo, for a program that follows it
-[positional-arguments]
 read-key project repo:
     @scripts/read-key.sh "$@"
 
 # copy the open issues of a GitHub repo to a project's plan: shows them, and asks
-[positional-arguments]
 import-issues project from *yes:
     @scripts/import-issues.sh "$@"
 
 # bring what is new on main of a repo to GitHub, as a pull request that you merge there: shows it, and asks
-[positional-arguments]
 sync project repo *step:
     @scripts/sync.sh "$@"
 
 # run Gitea's CLI as the agents' account, such as: just gt issue list -R skali/plan
-[positional-arguments]
 gt *args:
     @scripts/gitea.sh gt "$@"
 
@@ -93,7 +88,6 @@ lint:
     @scripts/lint.sh
 
 # check one file, quickly
-[positional-arguments]
 lint-file path:
     @scripts/lint-file.sh "$1"
 
@@ -102,6 +96,5 @@ fmt:
     @scripts/fmt.sh
 
 # start a separate, empty Gitea, check it, and remove it (--frontend: only the interface's tests)
-[positional-arguments]
 test *args:
     @scripts/test.sh "$@"

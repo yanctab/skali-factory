@@ -21,6 +21,10 @@ has_gt() {
     grep -q '^https://gitea.com/gitea/cli/' <<< "$version"
 }
 
+# The lowest just that setup accepts, and the one that Ubuntu 24.04 packages.
+# scripts/test-just.sh runs the justfile with it.
+just_version_min=1.21.0
+
 # The Node and pnpm major versions of the interface, the same as skali's
 node_major=22
 # shellcheck disable=SC2034  # used by setup.sh
