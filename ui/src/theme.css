@@ -4,6 +4,7 @@
 :root {
   --ground: #0d0e11;
   --pane: #131418;
+  --raised: #16171b;
   --hover: #1a1c21;
   --border: #24262c;
   --hairline: #1e2025;
@@ -16,6 +17,8 @@
   --on-needs-you: #03201c;
   --building: #7fa6e6;
   --queued: #a3a7b0;
+  --testing: #a9c8e8;
+  --shipped: #7cc79f;
   --shipped-bar: #4e9e78;
   --faint: #7c808a;
   --strong: #6b6e75;
@@ -28,6 +31,7 @@
   :root {
     --ground: #e9eaee;
     --pane: #ffffff;
+    --raised: #f4f5f7;
     --hover: #dfe1e6;
     --border: #d5d7de;
     --hairline: #e7e8ec;
@@ -42,6 +46,8 @@
     --needs-you-button: #2c9c8e;
     --building: #2a549a;
     --queued: #50545d;
+    --testing: #3f6485;
+    --shipped: #1f7a4f;
     --shipped-bar: #1f7a4f;
     --pane-shadow: rgb(23 24 28 / 10%);
     color-scheme: light;
@@ -52,6 +58,7 @@
   --color-*: initial;
   --color-ground: var(--ground);
   --color-pane: var(--pane);
+  --color-raised: var(--raised);
   --color-hover: var(--hover);
   --color-border: var(--border);
   --color-hairline: var(--hairline);
@@ -64,6 +71,8 @@
   --color-on-needs-you: var(--on-needs-you);
   --color-building: var(--building);
   --color-queued: var(--queued);
+  --color-testing: var(--testing);
+  --color-shipped: var(--shipped);
   --color-shipped-bar: var(--shipped-bar);
   --color-faint: var(--faint);
   --color-strong: var(--strong);

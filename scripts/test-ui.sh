@@ -49,6 +49,30 @@ post milestones '{"title":"Invoices by email"}' > /dev/null
 post issues "{\"title\":\"Sign-up form\",\"milestone\":$signup,\"labels\":[$web]}" > /dev/null
 post issues "{\"title\":\"Member table\",\"milestone\":$signup,\"labels\":[$app]}" > /dev/null
 factory_api PATCH /repos/club/plan/issues/2 '{"state":"closed"}' > /dev/null
+# and a third with a bug at work and a manual test to do, as their places on the board say
+label() { # <name>; prints the id of the label that `just project` made
+    factory_api GET "/repos/club/plan/labels?limit=50" | jq --arg name "$1" '.[] | select(.name == $name) | .id'
+}
+board=$(factory_api GET /orgs/club/projects | jq '.[] | select(.title == "Stories") | .id')
+place() { # <issue id> <column of the board>
+    local column
+    column=$(factory_api GET "/orgs/club/projects/$board/columns" | jq --arg title "$2" '.[] | select(.title == $title) | .id')
+    factory_api POST "/orgs/club/projects/$board/columns/$column/issues/$1" > /dev/null
+}
+payments=$(post milestones '{"title":"Members can pay"}')
+bug=$(post issues "{\"title\":\"Payment is taken twice\",\"milestone\":$payments,\"labels\":[$app,$(label type/bug)]}")
+place "$bug" "In progress"
+manual=$(post issues "{\"title\":\"Pay with a real card\",\"milestone\":$payments,\"labels\":[$web,$(label type/test)]}")
+place "$manual" "To test"
+# and one in Review: in progress, with an open pull request that says it is for it
+transfer=$(factory_api POST /repos/club/plan/issues \
+    "{\"title\":\"Pay by bank transfer\",\"milestone\":$payments,\"labels\":[$web,$(label type/story)]}")
+place "$(jq .id <<< "$transfer")" "In progress"
+factory_api POST /orgs/club/repos '{"name":"app","auto_init":true,"default_branch":"main"}' > /dev/null
+factory_api POST /repos/club/app/contents/transfer.txt \
+    "{\"content\":\"$(printf 'bank transfer\n' | base64)\",\"branch\":\"main\",\"new_branch\":\"feat/transfer\"}" > /dev/null
+factory_api POST /repos/club/app/pulls "$(jq -n --arg body "For club/plan#$(jq .number <<< "$transfer")" \
+    '{title: "feat: pay by bank transfer", head: "feat/transfer", base: "main", body: $body}')" > /dev/null
 
 UI_URL=http://skali-factory.localhost:$FACTORY_UI_PORT GITEA_URL=$base PERSON_PASSWORD=$password \
     pnpm --dir ui exec playwright test || errors=$((errors + 1))
