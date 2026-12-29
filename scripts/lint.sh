@@ -21,6 +21,19 @@ only_local_ports() {
         jq -e '[.services[].ports[]?] | length > 0 and all(.host_ip == "127.0.0.1")'
 }
 
+# grep -q stops reading at the first match, so the program before it in a pipe
+# can die of SIGPIPE, and pipefail makes the whole pipe fail although the match
+# was there. Its output is read first instead, as has_gt in lib.sh does.
+no_pipe_into_grep_q() {
+    ! awk '
+        FNR == 1 { prev = "" }
+        /^[[:space:]]*#/ { prev = ""; next }
+        {
+            if ((prev $0) ~ /(^|[^|])\|[[:space:]]*grep[[:space:]]+-[A-Za-z]*q/) print FILENAME ":" FNR ": " $0
+            prev = ($0 ~ /(^|[^|])\|[[:space:]]*$/) ? "|" : ""
+        }' scripts/*.sh | grep .
+}
+
 for f in scripts/*.sh; do
     check "syntax $f" bash -n "$f"
     # a library is sourced, not run
@@ -30,6 +43,7 @@ for f in .claude/settings.json .mcp.json .skali.json; do
     check "json $f" jq . "$f"
 done
 check "justfile" just --summary
+check "no pipe into grep -q in the scripts" no_pipe_into_grep_q
 check "compose file, reachable from this machine only" only_local_ports
 check "ui packages" pnpm --dir ui install --frozen-lockfile
 check "ui eslint" pnpm --dir ui run lint

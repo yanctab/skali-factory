@@ -68,7 +68,9 @@ log_in_gt() {
 
 # The agents' account is no administrator.
 ensure_agent() {
-    if ! compose exec -T gitea gitea admin user list | awk '{print $2}' | grep -qx "$agent"; then
+    local users
+    users=$(compose exec -T gitea gitea admin user list | awk '{print $2}')
+    if ! grep -qx "$agent" <<< "$users"; then
         # nobody logs in with the password, so it is not shown
         compose exec -T gitea gitea admin user create --username "$agent" \
             --email "$agent@factory.local" --random-password \

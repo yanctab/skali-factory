@@ -151,10 +151,12 @@ tip=$(on_top)
 
 # Whether another repo of the project has this one as a submodule.
 is_pinned() {
-    local other
+    local other modules
     for other in $(gt api "orgs/$project/repos?limit=50" --jq '.[].name'); do
-        gt api "repos/$project/$other/contents/.gitmodules" --jq '.content // empty' 2> /dev/null |
-            base64 -d 2> /dev/null | grep -qE "=[[:space:]]*\.\./$repo(\.git)?[[:space:]]*$" && return 0
+        # a repo without .gitmodules answers 404: it pins nothing
+        modules=$(gt api "repos/$project/$other/contents/.gitmodules" --jq '.content // empty' 2> /dev/null |
+            base64 -d 2> /dev/null) || continue
+        grep -qE "=[[:space:]]*\.\./$repo(\.git)?[[:space:]]*$" <<< "$modules" && return 0
     done
     return 1
 }

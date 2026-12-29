@@ -14,7 +14,9 @@ log_in() {
     [[ -f "$env_file" ]] && compose exec -T gitea true 2> /dev/null || fail "Gitea does not run. Start it with just dev."
     base=$(url skali-gitea gitea 3000)
     password=$(random_key)
-    if compose exec -T gitea gitea admin user list | awk '{print $2}' | grep -qx "$factory"; then
+    local users
+    users=$(compose exec -T gitea gitea admin user list | awk '{print $2}')
+    if grep -qx "$factory" <<< "$users"; then
         compose exec -T gitea gitea admin user change-password --username "$factory" \
             --password "$password" --must-change-password=false > /dev/null
     else

@@ -13,9 +13,12 @@ agent=agent
 # Gitea's CLI, logged in as that account and apart from a login of your own
 export GITEA_CLI_CONFIG_DIR=$config_dir/gt
 export GITEA_CLI_NO_UPDATE_NOTIFIER=1
-# another tool, Graphite, has a program with the same name
+# another tool, Graphite, has a program with the same name. All that it writes is
+# read first: in a pipe to grep -q, gt can be killed while it is still writing.
 has_gt() {
-    gt --version 2> /dev/null | grep -q '^https://gitea.com/gitea/cli/'
+    local version
+    version=$(gt --version 2> /dev/null) || return
+    grep -q '^https://gitea.com/gitea/cli/' <<< "$version"
 }
 
 compose() {
