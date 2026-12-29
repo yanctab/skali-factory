@@ -20,7 +20,7 @@ export type Milestone = {
 export type Story = { milestone: { id: number } | null; labels: { name: string }[] };
 
 // the repo that a story changes, as its label says
-const repoOf = (story: Story) =>
+export const repoOf = (story: Pick<Story, "labels">) =>
   story.labels.find((label) => label.name.startsWith("repo/"))?.name.slice("repo/".length);
 
 // A feature is a milestone of the plan, and it counts and sorts as

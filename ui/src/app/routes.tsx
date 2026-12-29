@@ -6,6 +6,7 @@ import { LoginPage } from "./LoginPage";
 import { Shell } from "./Shell";
 import { Features } from "../views/Features";
 import { Home } from "../views/Home";
+import { Stories } from "../views/Stories";
 
 type Props = {
   auth: Auth;
@@ -67,6 +68,10 @@ export function App({ auth, gitea, giteaAddress, onLogOut, loginError, onLoginFa
         >
           <Route index element={<Home gitea={gitea} giteaAddress={giteaAddress} />} />
           <Route path=":project" element={<Features gitea={gitea} giteaAddress={giteaAddress} />} />
+          <Route
+            path=":project/stories"
+            element={<Stories gitea={gitea} giteaAddress={giteaAddress} />}
+          />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

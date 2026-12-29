@@ -1,0 +1,77 @@
+import { describe, expect, it } from "vitest";
+import { createGitea } from "../api/gitea";
+import columnIssues from "../test/fixtures/column-issues.json";
+import columns from "../test/fixtures/columns.json";
+import issues from "../test/fixtures/issues.json";
+import timelines from "../test/fixtures/timelines.json";
+import { byColumn, byStation, loadStories } from "./stories";
+
+// Gitea, which is outside the app, answering with the recorded project
+function answer(url: URL) {
+  const path = url.pathname.replace("/api/v1", "");
+  if (path === "/orgs/club/projects") return [{ id: 7, title: "Stories" }];
+  if (path === "/orgs/club/projects/7/columns") return columns;
+  const column = path.match(/^\/orgs\/club\/projects\/7\/columns\/(\d+)\/issues$/);
+  if (column) return columnIssues[column[1] as keyof typeof columnIssues];
+  // without state=all Gitea leaves out what is closed
+  if (path === "/repos/club/plan/issues" && url.searchParams.get("state") === "all") return issues;
+  const story = path.match(/^\/repos\/club\/plan\/issues\/(\d+)\/timeline$/);
+  if (story) return timelines[story[1] as keyof typeof timelines];
+  throw new Error(`not recorded: ${path}`);
+}
+
+const gitea = createGitea(
+  async (input) => Response.json(answer(new URL(String(input), "http://interface.test"))),
+  async () => "token",
+);
+
+describe("the stories of a project", () => {
+  it("are grouped by status, the most urgent first", async () => {
+    const groups = byStation(await loadStories(gitea, "club"));
+    expect(groups.map((group) => [group.name, group.stories.map((story) => story.number)])).toEqual(
+      [
+        ["Review", [3]],
+        ["Testing", [4, 6]],
+        ["Building", [2]],
+        ["Queued", [1]],
+        ["Shipped", [5]],
+      ],
+    );
+  });
+});
+
+describe("a story", () => {
+  it("has the feature, repo and type that the filters narrow by", async () => {
+    const [first] = await loadStories(gitea, "club");
+    expect(first).toMatchObject({
+      feature: { id: 1, title: "Members can sign up" },
+      repo: "web",
+      type: "story",
+    });
+  });
+});
+
+describe("the board of a project", () => {
+  it("has the same stories in the five stations, in the order of the line", async () => {
+    const columns = byColumn(await loadStories(gitea, "club"));
+    expect(
+      columns.map((column) => [column.name, column.stories.map((story) => story.number)]),
+    ).toEqual([
+      ["Queued", [1]],
+      ["Building", [2]],
+      ["Review", [3]],
+      ["Testing", [4, 6]],
+      ["Shipped", [5]],
+    ]);
+  });
+
+  it("shows a station also when no story is in it", () => {
+    expect(byColumn([]).map((column) => [column.name, column.stories])).toEqual([
+      ["Queued", []],
+      ["Building", []],
+      ["Review", []],
+      ["Testing", []],
+      ["Shipped", []],
+    ]);
+  });
+});

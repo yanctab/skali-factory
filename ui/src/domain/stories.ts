@@ -1,0 +1,114 @@
+import type { Gitea } from "../api/gitea";
+import { repoOf } from "./features";
+import { places, pullsOf, storyStatus, type Status } from "./status";
+
+export const storyTypes = ["story", "bug", "test"] as const;
+
+export type StoryType = (typeof storyTypes)[number];
+
+export type Story = {
+  number: number;
+  title: string;
+  status: Status;
+  // what a label of it says, or null when none does
+  type: StoryType | null;
+  repo: string | null;
+  feature: { id: number; title: string } | null;
+};
+
+type Board = { id: number; title: string };
+type Column = { id: number; title: string };
+type Issue = {
+  number: number;
+  title: string;
+  state: string;
+  labels: { name: string }[];
+  milestone: { id: number; title: string } | null;
+};
+
+const typeOf = (issue: Issue) =>
+  storyTypes.find((type) => issue.labels.some((label) => label.name === `type/${type}`)) ?? null;
+
+// the stations of DESIGN.md, the most urgent first
+export const stations: { status: Status; name: string }[] = [
+  { status: "review", name: "Review" },
+  { status: "to-test", name: "Testing" },
+  { status: "working", name: "Building" },
+  { status: "open", name: "Queued" },
+  { status: "done", name: "Shipped" },
+];
+
+export function byStation(stories: Story[]) {
+  return stations
+    .map((station) => ({
+      ...station,
+      stories: stories.filter((story) => story.status === station.status),
+    }))
+    .filter((group) => group.stories.length > 0);
+}
+
+// the same stations in the order of the line, as the board shows them
+const line: Status[] = ["open", "working", "review", "to-test", "done"];
+
+// The board's columns: every station, also an empty one. A story is in the
+// station that its status says, also when nobody has moved its card in Gitea,
+// so that the board and the list agree.
+export function byColumn(stories: Story[]) {
+  return line.map((status) => ({
+    ...stations.find((station) => station.status === status)!,
+    stories: stories.filter((story) => story.status === status),
+  }));
+}
+
+// where each story is on the board "Stories", which `just project` makes
+async function loadPlaces(gitea: Gitea, project: string) {
+  const boards = await gitea.list<Board>(`/orgs/${project}/projects?state=open`);
+  const board = boards.find((board) => board.title === "Stories");
+  if (!board) {
+    throw new Error(
+      `The project ${project} has no board "Stories". just project ${project} makes it.`,
+    );
+  }
+  const path = `/orgs/${project}/projects/${board.id}/columns`;
+  const columns = await gitea.list<Column>(path);
+  return places(
+    await Promise.all(
+      columns.map(async (column) => ({
+        title: column.title,
+        issues: await gitea.list<{ number: number; repository: { full_name: string } }>(
+          `${path}/${column.id}/issues`,
+        ),
+      })),
+    ),
+    `${project}/plan`,
+  );
+}
+
+export async function loadStories(gitea: Gitea, project: string): Promise<Story[]> {
+  const plan = `${project}/plan`;
+  const [column, issues] = await Promise.all([
+    loadPlaces(gitea, project),
+    gitea.list<Issue>(`/repos/${plan}/issues?state=all&type=issues`),
+  ]);
+  const stories = await Promise.all(
+    issues.map(async (issue) => {
+      // a closed story is done, whatever its pull requests say
+      const pulls =
+        issue.state === "closed"
+          ? []
+          : pullsOf(
+              await gitea.list(`/repos/${plan}/issues/${issue.number}/timeline`),
+              `${plan}#${issue.number}`,
+            );
+      return {
+        number: issue.number,
+        title: issue.title,
+        status: storyStatus(issue, column.get(issue.number), pulls),
+        type: typeOf(issue),
+        repo: repoOf(issue) ?? null,
+        feature: issue.milestone && { id: issue.milestone.id, title: issue.milestone.title },
+      };
+    }),
+  );
+  return stories.sort((a, b) => a.number - b.number);
+}
