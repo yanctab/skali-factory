@@ -15,6 +15,7 @@ export type Milestone = {
   open_issues: number;
   closed_issues: number;
   updated_at: string;
+  created_at: string;
 };
 
 export type Story = { milestone: { id: number } | null; labels: { name: string }[] };
@@ -61,7 +62,7 @@ export async function loadFeature(gitea: Gitea, project: string, n: string) {
   const milestone = await gitea.find<Milestone>(`${plan}/milestones/${n}`);
   if (!milestone) return null;
   const text = await readText(gitea, plan, milestone.id);
-  return { id: milestone.id, title: milestone.title, text };
+  return { id: milestone.id, title: milestone.title, planned: milestone.created_at, text };
 }
 
 type Entry = { name: string; type: string };
@@ -100,6 +101,27 @@ export function leadOf(text: string): { lead: string | null; rest: string } {
     return { lead: lines.slice(start, end + 1).join("\n"), rest: [...before, ...after].join("\n") };
   }
   return { lead: null, rest: text };
+}
+
+// The first part of a text, shown until the whole of it is asked for: it ends
+// before the next heading that follows some text, or after four blocks of text.
+export function openingOf(text: string) {
+  const lines = text.replaceAll("\r", "").split("\n");
+  let fenced = false;
+  let blocks = 0;
+  // a block starts after a blank line, and a heading is one by itself
+  let blockStarts = true;
+  for (let at = 0; at < lines.length; at++) {
+    const line = lines[at];
+    const heading = !fenced && /^\s{0,3}#{1,6}\s/.test(line);
+    if (!fenced && line.trim() !== "" && (blockStarts || heading)) {
+      if (heading ? blocks > 0 : blocks === 4) return lines.slice(0, at).join("\n").trimEnd();
+      if (!heading) blocks++;
+    }
+    if (/^\s*(```|~~~)/.test(line)) fenced = !fenced;
+    blockStarts = line.trim() === "" || heading;
+  }
+  return text;
 }
 
 // Gitea gives a file's content in base64, and atob gives bytes, not characters

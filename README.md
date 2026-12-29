@@ -39,8 +39,13 @@ projects in the sidebar: the organisations you are a member of that have a
 `plan` repo. A project shows its features, each a milestone of its plan, by number, with
 how many stories are done, its repos and its last update. A feature's page
 shows its number and title, the first paragraph of its text from
-`features/F<n>.md` as what it brings, its stories grouped by station with what
-each is blocked by, and then the rest of the text. A project's Stories page
+`features/F<n>.md` as what it brings, a bar of its progress by station, its
+order of work, its stories grouped by station with what each is blocked by, and
+the first part of the rest of the text, with "Read the whole text" for all of
+it. The order of work puts the stories that wait, or are waited on, in columns
+by what still holds them back; selecting one lights what it builds on and what
+waits for it. Beside the page are the stories that need you, the ones being
+built, the feature's repos and the day it was planned. A project's Stories page
 shows every story as a list grouped by station, or as a read-only board with
 the five stations as columns:
 Queued, Building, Review, Testing and Shipped. A story is in the station that

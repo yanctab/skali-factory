@@ -12,6 +12,7 @@ const story = (number: number, rest: Partial<Story>): Story => ({
   type: "story",
   repo: "app",
   feature: signUp,
+  assignee: null,
   ...rest,
 });
 

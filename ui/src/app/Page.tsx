@@ -22,7 +22,10 @@ export function Page({ breadcrumb, inGitea, title, views, children }: Props) {
         <nav aria-label="Breadcrumb">
           <ol className="flex gap-2">
             {breadcrumb.map((step, index) => (
-              <li key={typeof step === "string" ? step : step.name} className="flex gap-2">
+              <li
+                key={typeof step === "string" ? step : step.name}
+                className="flex items-center gap-2"
+              >
                 {index > 0 && (
                   <span aria-hidden="true" className="text-faint">
                     ›
@@ -33,7 +36,10 @@ export function Page({ breadcrumb, inGitea, title, views, children }: Props) {
                     {step}
                   </span>
                 ) : (
-                  <Link to={step.to} className="hover:underline">
+                  <Link
+                    to={step.to}
+                    className="flex min-h-10 items-center text-needs-you-text underline underline-offset-4 hover:decoration-2"
+                  >
                     {step.name}
                   </Link>
                 )}

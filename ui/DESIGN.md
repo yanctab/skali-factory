@@ -238,6 +238,15 @@ The five **stations** are the same on every screen:
   stage and what it comes after. Selecting one lights it, what it builds on
   and what waits for it; the others dim. Stories with no order are a link to
   Stories.
+  - A story holds another back until its work is merged, as for `skali-work`.
+    Shipped stories are left out of the columns, and the section says how many.
+  - A blocker in another feature or repo is not a card: the card that waits on
+    it says where it is, and is not under "Can start now" while it is held.
+  - Stories that wait on each other, or on one that does, are shown apart under
+    the columns.
+- Its stories by station, as on Stories, each with what blocks it. By the same
+  rule: "Waits on 3 …", marked, while the blocker's work is not merged, and a
+  grey "After 3 …" once it is, also while it is in testing.
 - **The text**: the feature's file (`features/F9.md`), its first part, and
   "Read the whole text".
 - On the right: what needs you in this feature, the agents at work, its

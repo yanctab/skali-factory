@@ -14,6 +14,8 @@ export type Story = {
   type: StoryType | null;
   repo: string | null;
   feature: { id: number; title: string } | null;
+  // the login it is assigned to, as `skali-work story start` sets it
+  assignee: string | null;
 };
 
 type Board = { id: number; title: string };
@@ -24,6 +26,7 @@ type Issue = {
   state: string;
   labels: { name: string }[];
   milestone: { id: number; title: string } | null;
+  assignees?: { login: string }[] | null;
 };
 
 const typeOf = (issue: Issue) =>
@@ -57,6 +60,16 @@ export function byColumn(stories: Story[]) {
   return line.map((status) => ({
     ...stations.find((station) => station.status === status)!,
     stories: stories.filter((story) => story.status === status),
+  }));
+}
+
+// how many stories each station has, and what part of all of them that is
+export function shares(stories: Story[]) {
+  return byColumn(stories).map(({ status, name, stories: its }) => ({
+    status,
+    name,
+    count: its.length,
+    share: stories.length ? its.length / stories.length : 0,
   }));
 }
 
@@ -107,6 +120,7 @@ export async function loadStories(gitea: Gitea, project: string): Promise<Story[
         type: typeOf(issue),
         repo: repoOf(issue) ?? null,
         feature: issue.milestone && { id: issue.milestone.id, title: issue.milestone.title },
+        assignee: issue.assignees?.[0]?.login ?? null,
       };
     }),
   );

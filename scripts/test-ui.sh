@@ -54,7 +54,11 @@ People become members **by themselves**, without the board typing them in.
 - A sign-up form
 - A table of the members
 
-The fields are in [the form](../docs/form.md).'
+The fields are in [the form](../docs/form.md).
+
+## Out of scope
+
+Paying a fee when signing up.'
 factory_api POST "/repos/club/plan/contents/features/F$signup.md" \
     "$(jq -n --arg text "$text" '{content: ($text | @base64), branch: "main"}')" > /dev/null
 post issues "{\"title\":\"Sign-up form\",\"milestone\":$signup,\"labels\":[$web]}" > /dev/null
@@ -73,6 +77,8 @@ place() { # <issue id> <column of the board>
 payments=$(post milestones '{"title":"Members can pay"}')
 bug=$(post issues "{\"title\":\"Payment is taken twice\",\"milestone\":$payments,\"labels\":[$app,$(label type/bug)]}")
 place "$bug" "In progress"
+# the bug is taken, as `skali-work story start` takes one
+factory_api PATCH /repos/club/plan/issues/3 '{"assignees":["agent"]}' > /dev/null
 manual=$(post issues "{\"title\":\"Pay with a real card\",\"milestone\":$payments,\"labels\":[$web,$(label type/test)]}")
 place "$manual" "To test"
 # and one in Review: in progress, with an open pull request that says it is for it

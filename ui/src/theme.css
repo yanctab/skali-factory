@@ -20,6 +20,9 @@
   --testing: #a9c8e8;
   --shipped: #7cc79f;
   --shipped-bar: #4e9e78;
+  --queued-bar: #4a4e57;
+  --building-bar: #4f78bf;
+  --testing-bar: #7fa3c6;
   --faint: #7c808a;
   --strong: #6b6e75;
   --wrong: #e58a8d;
@@ -49,6 +52,9 @@
     --testing: #3f6485;
     --shipped: #1f7a4f;
     --shipped-bar: #1f7a4f;
+    --queued-bar: #50545d;
+    --building-bar: #2a549a;
+    --testing-bar: #3f6485;
     --pane-shadow: rgb(23 24 28 / 10%);
     color-scheme: light;
   }
@@ -74,6 +80,9 @@
   --color-testing: var(--testing);
   --color-shipped: var(--shipped);
   --color-shipped-bar: var(--shipped-bar);
+  --color-queued-bar: var(--queued-bar);
+  --color-building-bar: var(--building-bar);
+  --color-testing-bar: var(--testing-bar);
   --color-faint: var(--faint);
   --color-strong: var(--strong);
   --color-wrong: var(--wrong);

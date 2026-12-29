@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createGitea } from "../api/gitea";
 import issues from "../test/fixtures/issues.json";
 import milestones from "../test/fixtures/milestones.json";
-import { features, leadOf, loadFeature, loadFeatures } from "./features";
+import { features, leadOf, loadFeature, loadFeatures, openingOf } from "./features";
 
 const [signUp, invoices] = [1, 2].map((id) =>
   features(milestones, issues).find((feature) => feature.id === id)!,
@@ -74,6 +74,28 @@ describe("the text of a feature", () => {
   });
 });
 
+describe("the first part of a feature's text", () => {
+  it("ends before the next heading that follows some text", () => {
+    const text = "# Title\n\n## Problem\n\nToo slow.\n\n- Very\n\n## Solution\n\nBe fast.\n";
+    expect(openingOf(text)).toBe("# Title\n\n## Problem\n\nToo slow.\n\n- Very");
+  });
+
+  it("is at most four blocks of text", () => {
+    const text = "One.\n\nTwo.\n\nThree.\n\nFour.\n\nFive.\n";
+    expect(openingOf(text)).toBe("One.\n\nTwo.\n\nThree.\n\nFour.");
+  });
+
+  it("does not end within a fenced block of code", () => {
+    const text = "Run:\n\n```\n# a comment\n\n# another\n```\n";
+    expect(openingOf(text)).toBe(text);
+  });
+
+  it("is the whole of a short text", () => {
+    const text = "## What it brings\n\n- A form\n";
+    expect(openingOf(text)).toBe(text);
+  });
+});
+
 describe("reading a feature's text", () => {
   const milestone = { id: 2, title: "Invoices by email" };
   const file = (text: string) => ({ content: btoa(text) });
@@ -94,6 +116,14 @@ describe("reading a feature's text", () => {
   }
   const notFound = (asked: string[], files: Record<string, unknown>) =>
     asked.filter((path) => files[path.replace("/api/v1/repos/club/plan", "")] === undefined);
+
+  it("comes with when the feature was planned", async () => {
+    const { gitea } = plan({
+      "/milestones/2": { ...milestone, created_at: "2026-12-29T10:19:59Z" },
+      "/contents": [],
+    });
+    expect((await loadFeature(gitea, "club", "2"))?.planned).toBe("2026-12-29T10:19:59Z");
+  });
 
   it("is the file of the feature", async () => {
     const files = {
