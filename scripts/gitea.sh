@@ -94,12 +94,6 @@ ensure_agent() {
     new_agent_token "$(token_name)"
 }
 
-# The interface is built again when something in ui/ is newer than the result.
-ensure_built() {
-    [[ -f ui/dist/index.html && -z "$(find ui -type f -newer ui/dist/index.html \
-        -not -path 'ui/dist/*' -not -path 'ui/node_modules/*' -print -quit)" ]] || just build
-}
-
 # The interface logs people in as a public OAuth2 application, which belongs to
 # the scripts' own account. It is made or repaired only when it is not in order,
 # and the interface learns its client_id and Gitea's address from config.json.
@@ -142,7 +136,8 @@ case "${1:-}" in
     start)
         ensure_secret_key
         mkdir -p "$FACTORY_UI_CONFIG_DIR"
-        ensure_built
+        # built again when something in ui/ is newer than the result
+        scripts/build.sh --if-stale
         compose up --detach --wait --wait-timeout 90
         ensure_oauth_app
         ensure_agent

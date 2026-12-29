@@ -76,6 +76,16 @@ printf 'if then\n' > scripts/broken.sh
 expect "just lint-file checks a script's syntax" fails "$(file_result scripts/broken.sh)"
 rm scripts/broken.sh
 
+# as when two runs of the tests start in the same folder
+rm -rf ui/dist
+for run in one two; do
+    said scripts/build.sh --if-stale > "$run.said" &
+done
+wait
+expect "two runs at once build the interface only once, and neither fails" "1 0" \
+    "$(cat one.said two.said | grep -c 'built in') $(cat one.said two.said | grep -ciE '^error' || true)"
+rm one.said two.said
+
 # in the copy, the interface's tests only say that they ran
 printf '#!/usr/bin/env bash\necho "the interface was tested"\n' > scripts/test-ui.sh
 expect "just test --frontend runs only the interface's tests" "the interface was tested" \

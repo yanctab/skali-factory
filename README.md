@@ -18,6 +18,9 @@ just test          # test everything, on Gitea instances of their own
 just test --frontend  # only the interface's tests
 ```
 
+Several runs of the tests can go on at the same time. Each Gitea that they
+start gets free ports of its own, between 25000 and 32000.
+
 Gitea is at http://skali-gitea.localhost:3000. Only this machine can reach it, and
 nobody can register an account.
 

@@ -8,6 +8,9 @@ for tool in jq curl age; do
     command -v "$tool" > /dev/null 2>&1 || sudo apt-get install -y "$tool"
 done
 
+# the tests lock the ports they use with it
+command -v flock > /dev/null 2>&1 || sudo apt-get install -y util-linux
+
 command -v ssh-keyscan > /dev/null 2>&1 || sudo apt-get install -y openssh-client
 
 if ! command -v just > /dev/null 2>&1; then

@@ -9,7 +9,7 @@ source scripts/test-lib.sh
 (source scripts/lib.sh && frontend_install)
 pnpm --dir ui exec vitest run || errors=$((errors + 1))
 
-own_gitea ui "${FACTORY_UI_E2E_PORT:-24000}"
+own_gitea ui
 just dev > /dev/null
 
 password=only-for-the-test-1

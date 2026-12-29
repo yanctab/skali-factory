@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 source scripts/test-lib.sh
-own_gitea read-key "${FACTORY_READ_KEY_PORT:-22000}"
+own_gitea read-key
 start
 scripts/gitea.sh admin owner > /dev/null 2>&1
 scripts/project.sh project club > /dev/null

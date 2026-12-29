@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 source scripts/test-lib.sh
-own_gitea admin "${FACTORY_ADMIN_PORT:-18000}"
+own_gitea admin
 unset GIT_CONFIG_COUNT GIT_ASKPASS
 export GIT_TERMINAL_PROMPT=0
 

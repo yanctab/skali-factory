@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 source scripts/test-lib.sh
-own_gitea sync "${FACTORY_SYNC_PORT:-20000}"
+own_gitea sync
 # settings that a Claude session gives git
 unset GIT_CONFIG_COUNT
 hub=$XDG_CONFIG_HOME/github

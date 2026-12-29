@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/test-lib.sh
-own_gitea ui-setup "${FACTORY_UI_SETUP_PORT:-23000}"
+own_gitea ui-setup
 
 copy=$XDG_CONFIG_HOME/repo
 mkdir "$copy"
