@@ -52,10 +52,17 @@ test("a feature without a file for its text says so", async ({ page }) => {
 test("a feature's page shows its stories by status", async ({ page }) => {
   await openFeature(page, "Members can pay");
   await expect(page.getByRole("main").getByRole("heading", { level: 2 })).toHaveText([
+    "Progress",
+    "Order of work",
     "Review",
     "Testing",
     "Building",
     "The text",
+    // the column about the feature
+    "Needs you",
+    "Agents at work",
+    "Repos",
+    "Planned",
   ]);
   await expect(region(page, "Review").getByRole("listitem")).toContainText([
     "Pay by bank transfer",
@@ -125,3 +132,219 @@ test("the breadcrumb leads to the project's features", async ({ page, baseURL })
   await breadcrumb.getByRole("link", { name: "Features" }).click();
   await expect(page).toHaveURL(`${baseURL}/club`);
 });
+
+const progress = (page: Page) => region(page, "Progress");
+const counts = (page: Page) =>
+  progress(page).getByRole("list", { name: "Stories by station" }).getByRole("listitem");
+
+test("the progress bar shows every station's share, with the counts", async ({ page }) => {
+  await openFeature(page, "Members can pay");
+  await expect(counts(page)).toHaveText([
+    "Queued 0",
+    "Building 1",
+    "Review 1",
+    "Testing 1",
+    "Shipped 0",
+  ]);
+  await expect(progress(page)).toContainText("0 of 3 shipped");
+  const bar = (await progress(page).getByTestId("bar").boundingBox())!;
+  // one third each for the three stations that have a story
+  for (const station of ["working", "review", "to-test"]) {
+    const part = (await progress(page).getByTestId(`bar-${station}`).boundingBox())!;
+    expect(Math.abs(part.width - bar.width / 3)).toBeLessThanOrEqual(3);
+  }
+  await expect(progress(page).getByTestId("bar-open")).toHaveCount(0);
+});
+
+test("a feature without stories shows 0 of 0 on its page", async ({ page }) => {
+  await openFeature(page, "Invoices by email");
+  await expect(progress(page)).toContainText("0 of 0 shipped");
+  await expect(counts(page)).toHaveText([
+    "Queued 0",
+    "Building 0",
+    "Review 0",
+    "Testing 0",
+    "Shipped 0",
+  ]);
+});
+
+const order = (page: Page) => region(page, "Order of work");
+const cards = (page: Page, column: string) =>
+  order(page).getByRole("list", { name: column }).getByRole("listitem");
+
+test("order of work puts the stories in columns by what blocks what", async ({ page, baseURL }) => {
+  await openFeature(page, "Members can pay");
+  await expect(cards(page, "Can start now")).toHaveText([/3.*Building.*Payment is taken twice/]);
+  await expect(cards(page, "After those")).toHaveText([/5.*Review.*Pay by bank transfer.*After 3/]);
+  const rest = order(page).getByRole("link", { name: "1 story has no order: see Stories" });
+  await rest.click();
+  await expect(page).toHaveURL(new RegExp(`^${baseURL}/club/stories\\?feature=\\d+$`));
+  await expect(page.getByText("3 of 5 shown")).toBeVisible();
+});
+
+test("order of work leaves shipped stories out, and says so", async ({ page }) => {
+  await openFeature(page, "Members can sign up");
+  await expect(cards(page, "Can start now")).toHaveText([/1.*Queued.*Sign-up form.*After 2/]);
+  await expect(order(page)).toContainText("1 shipped story is left out.");
+});
+
+test("a blocker whose work is merged is shown as after it, as in the order of work", async ({
+  page,
+}) => {
+  // the bug in Building waits on the manual test, which is in Testing and so merged
+  await page.route("**/api/v1/repos/club/plan/issues/3/dependencies*", (route) =>
+    route.fulfill({
+      json: [{ number: 4, title: "Pay with a real card", html_url: issue(4), state: "open" }],
+    }),
+  );
+  await openFeature(page, "Members can pay");
+  const blocker = region(page, "Building").getByRole("link", { name: /Pay with a real card/ });
+  await expect(blocker).toHaveText("After 4 Pay with a real card");
+  await expect(blocker).not.toHaveClass(/rounded-full/);
+  await expect(cards(page, "Can start now")).toContainText([/4.*Testing.*Pay with a real card/]);
+});
+
+const card = (page: Page, title: string) => order(page).getByRole("button", { name: title });
+
+// Members can pay, where the manual test also waits on a story of another
+// feature, so that one card is outside the chain of the other two
+async function openOrder(page: Page) {
+  await page.route("**/api/v1/repos/club/plan/issues/4/dependencies*", (route) =>
+    route.fulfill({
+      json: [{ number: 1, title: "Sign-up form", html_url: issue(1), state: "open" }],
+    }),
+  );
+  await openFeature(page, "Members can pay");
+}
+
+// what each card is in the chain: the bug, the bank transfer, the manual test
+async function expectChain(page: Page, chain: (string | null)[]) {
+  const titles = ["Payment is taken twice", "Pay by bank transfer", "Pay with a real card"];
+  for (const [index, title] of titles.entries()) {
+    const value = chain[index];
+    if (value === null) await expect(card(page, title)).not.toHaveAttribute("data-chain");
+    else await expect(card(page, title)).toHaveAttribute("data-chain", value);
+  }
+}
+
+const none = [null, null, null];
+
+test("selecting a card lights its chain, and selecting it again clears it", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await openOrder(page);
+  await expect(card(page, "Pay with a real card")).toContainText("After 1 in F1");
+  await expectChain(page, none);
+  await card(page, "Payment is taken twice").click();
+  await expect(card(page, "Payment is taken twice")).toHaveAttribute("aria-pressed", "true");
+  await expectChain(page, ["selected", "lit", "dimmed"]);
+  // Needs you, #1F8F81 in the light theme, marks the chain
+  const turquoise = "rgb(31, 143, 129)";
+  await expect(card(page, "Pay by bank transfer")).toHaveCSS("border-top-color", turquoise);
+  await expect(card(page, "Pay with a real card")).not.toHaveCSS("border-top-color", turquoise);
+  await card(page, "Payment is taken twice").click();
+  await expect(card(page, "Payment is taken twice")).toHaveAttribute("aria-pressed", "false");
+  await expectChain(page, none);
+});
+
+test("a card is selected by keyboard, and Escape clears it", async ({ page }) => {
+  await openOrder(page);
+  await card(page, "Pay by bank transfer").focus();
+  await page.keyboard.press("Enter");
+  await expectChain(page, ["lit", "selected", "dimmed"]);
+  await expect(order(page).getByRole("status")).toHaveText(
+    "Story 5 is selected, with 3 in its chain.",
+  );
+  await page.keyboard.press("Escape");
+  await expectChain(page, none);
+  await page.keyboard.press("Space");
+  await expectChain(page, ["lit", "selected", "dimmed"]);
+  // another card moves the selection
+  await card(page, "Pay with a real card").press("Enter");
+  await expectChain(page, ["dimmed", "dimmed", "selected"]);
+});
+
+test("the text shows its first part, and Read the whole text the rest", async ({ page }) => {
+  await openFeature(page, "Members can sign up");
+  const text = region(page, "The text");
+  await expect(text.getByRole("heading", { name: "What it brings" })).toBeVisible();
+  await expect(text).not.toContainText("Out of scope");
+  const more = text.getByRole("button", { name: "Read the whole text" });
+  await expect(more).toHaveAttribute("aria-expanded", "false");
+  await more.click();
+  await expect(text.getByRole("heading", { name: "Out of scope" })).toBeVisible();
+  await expect(text).toContainText("Paying a fee when signing up.");
+  const less = text.getByRole("button", { name: "Show less" });
+  await expect(less).toHaveAttribute("aria-expanded", "true");
+  await less.click();
+  await expect(text).not.toContainText("Out of scope");
+});
+
+const side = (page: Page) => page.getByRole("complementary", { name: "About the feature" });
+const inSide = (page: Page, name: string) => side(page).getByRole("region", { name, exact: true });
+
+test("the right-hand column shows what Gitea holds about the feature", async ({ page }) => {
+  await openFeature(page, "Members can pay");
+  await expect(inSide(page, "Needs you").getByRole("listitem")).toHaveText([
+    /5.*Pay by bank transfer.*Review/,
+    /4.*Pay with a real card.*Testing/,
+  ]);
+  await expect(inSide(page, "Agents at work").getByRole("listitem")).toHaveText([
+    /3.*Payment is taken twice.*agent/,
+  ]);
+  await expect(inSide(page, "Repos").getByRole("link")).toHaveText(["app", "web"]);
+  await expect(inSide(page, "Repos").getByRole("link", { name: "app" })).toHaveAttribute(
+    "href",
+    `${process.env.GITEA_URL}/club/app`,
+  );
+  await expect(inSide(page, "Planned")).toContainText(/\d{1,2} \w{3,4} \d{4}/);
+  // Gitea holds nothing that says it
+  await expect(side(page)).not.toContainText(/done means/i);
+
+  await inSide(page, "Needs you")
+    .getByRole("link", { name: /Pay by bank transfer/ })
+    .click();
+  await expect(page.getByRole("dialog").getByRole("heading", { level: 2 })).toHaveText(
+    /Pay by bank transfer/,
+  );
+});
+
+test("the right-hand column says when nothing waits, and leaves out no repos", async ({ page }) => {
+  await openFeature(page, "Invoices by email");
+  await expect(inSide(page, "Needs you")).toContainText("Nothing waits on you.");
+  await expect(inSide(page, "Agents at work")).toContainText("No story is being built.");
+  await expect(inSide(page, "Repos")).toHaveCount(0);
+});
+
+for (const [width, place] of [
+  [1440, "on the right"],
+  [375, "under the rest"],
+] as const) {
+  test(`the column about the feature is ${place} at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await openFeature(page, "Members can sign up");
+    // measured once all of the page is there: what loads later moves the rest
+    await expect(page.getByText(/^Loading /)).toHaveCount(0);
+    await page.waitForLoadState("networkidle");
+    const column = (await side(page).boundingBox())!;
+    const text = (await region(page, "The text").boundingBox())!;
+    if (width === 1440) expect(column.x).toBeGreaterThanOrEqual(text.x + text.width);
+    else expect(column.y).toBeGreaterThanOrEqual(text.y + text.height);
+    // nothing is wider than the screen
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  });
+}
+
+for (const colorScheme of ["dark", "light"] as const) {
+  test(`the breadcrumb's links look like links, ${colorScheme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await openFeature(page, "Members can sign up");
+    const breadcrumb = page.getByRole("navigation", { name: "Breadcrumb" });
+    const here = breadcrumb.getByText(/^Feature F\d+$/);
+    await expect(here).toHaveCSS("text-decoration-line", "none");
+    const plain = await here.evaluate((element) => getComputedStyle(element).color);
+    for (const link of await breadcrumb.getByRole("link").all()) {
+      await expect(link).toHaveCSS("text-decoration-line", "underline");
+      await expect(link).not.toHaveCSS("color", plain);
+    }
+  });
+}

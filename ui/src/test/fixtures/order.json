@@ -1,0 +1,319 @@
+{
+  "issues": [
+    {
+      "number": 4,
+      "title": "Story 4",
+      "html_url": "http://skali-gitea.localhost:3000/club/plan/issues/4",
+      "state": "open",
+      "labels": [],
+      "milestone": {
+        "id": 1,
+        "title": "Members can sign up"
+      }
+    },
+    {
+      "number": 10,
+      "title": "Story 10",
+      "html_url": "http://skali-gitea.localhost:3000/club/plan/issues/10",
+      "state": "open",
+      "labels": [],
+      "milestone": {
+        "id": 1,
+        "title": "Members can sign up"
+      }
+    },
+    {
+      "number": 11,
+      "title": "Story 11",
+      "html_url": "http://skali-gitea.localhost:3000/club/plan/issues/11",
+      "state": "open",
+      "labels": [],
+      "milestone": {
+        "id": 1,
+        "title": "Members can sign up"
+      }
+    },
+    {
+      "number": 12,
+      "title": "Story 12",
+      "html_url": "http://skali-gitea.localhost:3000/club/plan/issues/12",
+      "state": "open",
+      "labels": [],
+      "milestone": {
+        "id": 1,
+        "title": "Members can sign up"
+      }
+    },
+    {
+      "number": 13,
+      "title": "Story 13",
+      "html_url": "http://skali-gitea.localhost:3000/club/plan/issues/13",
+      "state": "open",
+      "labels": [],
+      "milestone": {
+        "id": 1,
+        "title": "Members can sign up"
+      }
+    },
+    {
+      "number": 14,
+      "title": "Story 14",
+      "html_url": "http://skali-gitea.localhost:3000/club/plan/issues/14",
+      "state": "open",
+      "labels": [],
+      "milestone": {
+        "id": 1,
+        "title": "Members can sign up"
+      }
+    },
+    {
+      "number": 15,
+      "title": "Story 15",
+      "html_url": "http://skali-gitea.localhost:3000/club/plan/issues/15",
+      "state": "closed",
+      "labels": [],
+      "milestone": {
+        "id": 1,
+        "title": "Members can sign up"
+      }
+    },
+    {
+      "number": 16,
+      "title": "Story 16",
+      "html_url": "http://skali-gitea.localhost:3000/club/plan/issues/16",
+      "state": "open",
+      "labels": [],
+      "milestone": {
+        "id": 1,
+        "title": "Members can sign up"
+      }
+    },
+    {
+      "number": 17,
+      "title": "Story 17",
+      "html_url": "http://skali-gitea.localhost:3000/club/plan/issues/17",
+      "state": "open",
+      "labels": [],
+      "milestone": {
+        "id": 1,
+        "title": "Members can sign up"
+      }
+    },
+    {
+      "number": 18,
+      "title": "Story 18",
+      "html_url": "http://skali-gitea.localhost:3000/club/plan/issues/18",
+      "state": "open",
+      "labels": [],
+      "milestone": {
+        "id": 1,
+        "title": "Members can sign up"
+      }
+    },
+    {
+      "number": 19,
+      "title": "Story 19",
+      "html_url": "http://skali-gitea.localhost:3000/club/plan/issues/19",
+      "state": "open",
+      "labels": [],
+      "milestone": {
+        "id": 1,
+        "title": "Members can sign up"
+      }
+    },
+    {
+      "number": 20,
+      "title": "Story 20",
+      "html_url": "http://skali-gitea.localhost:3000/club/plan/issues/20",
+      "state": "open",
+      "labels": [],
+      "milestone": {
+        "id": 1,
+        "title": "Members can sign up"
+      }
+    },
+    {
+      "number": 21,
+      "title": "Story 21",
+      "html_url": "http://skali-gitea.localhost:3000/club/plan/issues/21",
+      "state": "open",
+      "labels": [],
+      "milestone": {
+        "id": 1,
+        "title": "Members can sign up"
+      }
+    },
+    {
+      "number": 22,
+      "title": "Story 22",
+      "html_url": "http://skali-gitea.localhost:3000/club/plan/issues/22",
+      "state": "open",
+      "labels": [],
+      "milestone": {
+        "id": 1,
+        "title": "Members can sign up"
+      }
+    },
+    {
+      "number": 23,
+      "title": "Story 23",
+      "html_url": "http://skali-gitea.localhost:3000/club/plan/issues/23",
+      "state": "open",
+      "labels": [],
+      "milestone": {
+        "id": 1,
+        "title": "Members can sign up"
+      }
+    },
+    {
+      "number": 24,
+      "title": "Story 24",
+      "html_url": "http://skali-gitea.localhost:3000/club/plan/issues/24",
+      "state": "open",
+      "labels": [],
+      "milestone": {
+        "id": 1,
+        "title": "Members can sign up"
+      }
+    },
+    {
+      "number": 25,
+      "title": "Story 25",
+      "html_url": "http://skali-gitea.localhost:3000/club/plan/issues/25",
+      "state": "open",
+      "labels": [],
+      "milestone": {
+        "id": 1,
+        "title": "Members can sign up"
+      }
+    },
+    {
+      "number": 30,
+      "title": "Story 30",
+      "html_url": "http://skali-gitea.localhost:3000/club/plan/issues/30",
+      "state": "open",
+      "labels": [],
+      "milestone": {
+        "id": 9,
+        "title": "Members can pay"
+      }
+    },
+    {
+      "number": 31,
+      "title": "Story 31",
+      "html_url": "http://skali-gitea.localhost:3000/club/plan/issues/31",
+      "state": "closed",
+      "labels": [],
+      "milestone": {
+        "id": 9,
+        "title": "Members can pay"
+      }
+    }
+  ],
+  "dependencies": {
+    "11": [
+      {
+        "number": 10,
+        "title": "Story 10",
+        "html_url": "http://skali-gitea.localhost:3000/club/plan/issues/10",
+        "state": "open"
+      }
+    ],
+    "12": [
+      {
+        "number": 11,
+        "title": "Story 11",
+        "html_url": "http://skali-gitea.localhost:3000/club/plan/issues/11",
+        "state": "open"
+      }
+    ],
+    "13": [
+      {
+        "number": 12,
+        "title": "Story 12",
+        "html_url": "http://skali-gitea.localhost:3000/club/plan/issues/12",
+        "state": "open"
+      }
+    ],
+    "14": [
+      {
+        "number": 13,
+        "title": "Story 13",
+        "html_url": "http://skali-gitea.localhost:3000/club/plan/issues/13",
+        "state": "open"
+      }
+    ],
+    "16": [
+      {
+        "number": 15,
+        "title": "Story 15",
+        "html_url": "http://skali-gitea.localhost:3000/club/plan/issues/15",
+        "state": "closed"
+      }
+    ],
+    "18": [
+      {
+        "number": 20,
+        "title": "Story 20",
+        "html_url": "http://skali-gitea.localhost:3000/club/plan/issues/20",
+        "state": "open"
+      }
+    ],
+    "19": [
+      {
+        "number": 18,
+        "title": "Story 18",
+        "html_url": "http://skali-gitea.localhost:3000/club/plan/issues/18",
+        "state": "open"
+      }
+    ],
+    "20": [
+      {
+        "number": 19,
+        "title": "Story 19",
+        "html_url": "http://skali-gitea.localhost:3000/club/plan/issues/19",
+        "state": "open"
+      }
+    ],
+    "21": [
+      {
+        "number": 20,
+        "title": "Story 20",
+        "html_url": "http://skali-gitea.localhost:3000/club/plan/issues/20",
+        "state": "open"
+      }
+    ],
+    "22": [
+      {
+        "number": 30,
+        "title": "Story 30",
+        "html_url": "http://skali-gitea.localhost:3000/club/plan/issues/30",
+        "state": "open"
+      }
+    ],
+    "23": [
+      {
+        "number": 31,
+        "title": "Story 31",
+        "html_url": "http://skali-gitea.localhost:3000/club/plan/issues/31",
+        "state": "closed"
+      }
+    ],
+    "25": [
+      {
+        "number": 4,
+        "title": "Story 4",
+        "html_url": "http://skali-gitea.localhost:3000/club/plan/issues/4",
+        "state": "open"
+      }
+    ],
+    "24": [
+      {
+        "number": 3,
+        "title": "Story 3",
+        "html_url": "http://skali-gitea.localhost:3000/club/app/issues/3",
+        "state": "open"
+      }
+    ]
+  }
+}

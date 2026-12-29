@@ -1,11 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router";
 import type { Gitea } from "../api/gitea";
+import { day } from "../app/day";
 import { Page } from "../app/Page";
 import { ReadError } from "../app/ReadError";
 import { loadFeatures, type Feature } from "../domain/features";
-
-const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
 type RowProps = { feature: Feature; to: string; inGitea: string };
 
@@ -16,18 +15,24 @@ function Row({ feature, to, inGitea }: RowProps) {
       to={to}
       className="group grid min-h-11 min-w-0 flex-1 items-center gap-x-6 gap-y-2 px-2 py-3 hover:bg-hover lg:grid-cols-[minmax(0,1fr)_10rem_8rem_10rem]"
     >
-      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+      {/* a column of its own for the number, so that the titles line up */}
+      <div className="grid min-w-0 grid-cols-[2.5rem_minmax(0,1fr)] items-baseline">
         <span className="text-muted">F{feature.id}</span>
-        <span className="font-semibold group-hover:underline">{feature.title}</span>
-        {feature.repos.length > 0 && (
-          <ul aria-label="Repos" className="flex flex-wrap gap-1.5">
-            {feature.repos.map((repo) => (
-              <li key={repo} className="rounded-full border border-border px-2 text-xs text-muted">
-                {repo}
-              </li>
-            ))}
-          </ul>
-        )}
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="font-semibold group-hover:underline">{feature.title}</span>
+          {feature.repos.length > 0 && (
+            <ul aria-label="Repos" className="flex flex-wrap gap-1.5">
+              {feature.repos.map((repo) => (
+                <li
+                  key={repo}
+                  className="rounded-full border border-border px-2 text-xs text-muted"
+                >
+                  {repo}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </div>
       {/* the figures beside it say the same in words */}
       <div aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-border">
@@ -37,7 +42,7 @@ function Row({ feature, to, inGitea }: RowProps) {
         {feature.done} of {feature.total} shipped
       </span>
       <span className="text-muted lg:text-right">
-        Updated <time dateTime={feature.updated}>{day.format(new Date(feature.updated))}</time>
+        Updated <time dateTime={feature.updated}>{day(feature.updated)}</time>
       </span>
     </Link>
   );

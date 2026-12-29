@@ -40,3 +40,22 @@ test("a feature links to its milestone in Gitea", async ({ page }) => {
   await expect(page).toHaveURL(new RegExp(`^${process.env.GITEA_URL}/club/plan/milestone/\\d+$`));
   await expect(page.getByText("Sign-up form")).toBeVisible();
 });
+
+for (const width of [1440, 375]) {
+  test(`titles line up whatever the width of their number, ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    // the project has only a few features: one more, F10, with two digits
+    await page.route("**/api/v1/repos/club/plan/milestones?*", async (route) => {
+      const response = await route.fetch();
+      const milestones = await response.json();
+      const tenth = { ...milestones[0], id: 10, title: "Members can leave" };
+      await route.fulfill({ response, json: [...milestones, tenth] });
+    });
+    await openClub(page);
+    const lefts = [];
+    for (const title of ["Members can sign up", "Invoices by email", "Members can leave"]) {
+      lefts.push((await features(page).getByText(title, { exact: true }).boundingBox())!.x);
+    }
+    expect(Math.max(...lefts) - Math.min(...lefts)).toBeLessThanOrEqual(1);
+  });
+}

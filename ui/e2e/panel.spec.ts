@@ -52,7 +52,9 @@ test("the panel opens on the board and a feature's page, and closes with Escape"
 
   await page.goto("/club");
   await page.getByRole("link", { name: /Members can pay/ }).click();
-  const story = list(page).getByRole("link", { name: /^\d+.*Pay by bank transfer/ });
+  const story = page
+    .getByRole("region", { name: "Review" })
+    .getByRole("link", { name: /^\d+.*Pay by bank transfer/ });
   await story.click();
   await expect(panel(page).getByRole("heading", { level: 2 })).toHaveText(/Pay by bank transfer/);
   // the browser's Back closes it too
