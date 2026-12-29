@@ -126,6 +126,14 @@ if ! docker compose version > /dev/null 2>&1; then
     echo "Docker with Compose is missing: https://docs.docker.com/engine/install/" >&2
     missing=1
 fi
+# the interface's tests run in a browser of Playwright's, which needs packages of
+# the system too. It is installed again only when it does not start.
+if command -v pnpm > /dev/null 2>&1; then
+    pnpm --dir ui install --frozen-lockfile || missing=1
+    pnpm --dir ui exec node -e "require('@playwright/test').chromium.launch().then((b) => b.close())" 2> /dev/null ||
+        pnpm --dir ui exec playwright install --with-deps chromium || missing=1
+fi
+
 # a machine that only runs the checks, such as GitHub's, needs no more
 if [[ -n "${CI:-}" ]]; then
     exit "$missing"

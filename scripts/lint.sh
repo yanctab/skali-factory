@@ -31,6 +31,9 @@ for f in .claude/settings.json .mcp.json .skali.json; do
 done
 check "justfile" just --summary
 check "compose file, reachable from this machine only" only_local_ports
+check "ui packages" pnpm --dir ui install --frozen-lockfile
+check "ui eslint" pnpm --dir ui run lint
+check "ui types" pnpm --dir ui run types
 
 if [[ $errors -ne 0 ]]; then
     echo "$errors lint problem(s)."

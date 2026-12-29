@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Runs the interface's tests: Vitest, and Playwright in a browser against a
+# Gitea of its own with Caddy in front and a small made-up project.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+source scripts/test-lib.sh
+
+pnpm --dir ui run test || errors=$((errors + 1))
+
+own_gitea ui "${FACTORY_UI_E2E_PORT:-24000}"
+just dev > /dev/null
+
+password=only-for-the-test-1
+gitea_cli() { # <arguments>
+    GITEA_SECRET_KEY=any docker compose -f gitea/compose.yaml exec -T gitea gitea admin "$@"
+}
+gitea_cli user create --username person --email person@factory.local --password "$password" \
+    --must-change-password=false > /dev/null
+scripts/gitea.sh admin owner > /dev/null
+# two projects of the person's, one that is not, and an organisation with no plan
+for name in club demo theirs; do
+    scripts/project.sh project "$name" > /dev/null
+done
+
+gitea_cli user change-password --username factory --password "$password" --must-change-password=false > /dev/null
+factory_api() { # <method> <path> [body]
+    curl --fail --silent --show-error --max-time 10 --user "factory:$password" -X "$1" \
+        -H 'Content-Type: application/json' ${3:+-d "$3"} "$base/api/v1$2"
+}
+join_owners() { # <organisation>
+    local team
+    team=$(factory_api GET "/orgs/$1/teams" | jq '.[] | select(.name == "Owners") | .id')
+    factory_api PUT "/teams/$team/members/person" > /dev/null
+}
+factory_api POST /orgs '{"username":"notes"}' > /dev/null
+for org in club demo notes; do
+    join_owners "$org"
+done
+
+UI_URL=http://skali-factory.localhost:$FACTORY_UI_PORT GITEA_URL=$base PERSON_PASSWORD=$password \
+    pnpm --dir ui run e2e || errors=$((errors + 1))
+
+[[ $errors -eq 0 ]]

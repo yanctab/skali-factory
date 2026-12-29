@@ -39,7 +39,7 @@ Use these roles, never a colour outside them.
 | Hover, selected | `#1A1C21` | a row under the pointer, the current page |
 | Border | `#24262C` | the pane, cards, chips |
 | Hairline | `#1E2025` | lines between rows and sections |
-| Strong border | `#33363D` | the secondary button, the menu |
+| Strong border | `#6B6E75` | the secondary button, the menu |
 | Text | `#ECEDEF` | |
 | Secondary text | `#C9CCD3` | |
 | Muted text | `#9A9DA6` | notes, counts |
@@ -59,7 +59,30 @@ Use these roles, never a colour outside them.
   blue, or grey for `demo`.
 - Behind the pane there is one faint turquoise glow at the top, at 5 %.
 
-A light theme is not designed yet. When it comes, it keeps these roles.
+Dark comes first. When the system is light, the same roles take these values;
+a role that is not listed keeps the value above.
+
+| Role | Light |
+|---|---|
+| Ground | `#E9EAEE` |
+| Pane | `#FFFFFF` |
+| Raised | `#F4F5F7` |
+| Hover, selected | `#DFE1E6` |
+| Border | `#D5D7DE` |
+| Hairline | `#E7E8EC` |
+| Strong border | `#84878F` |
+| Text | `#17181C` |
+| Secondary text | `#3A3D45` |
+| Muted text | `#52565F` |
+| Faint text | `#5F636D` |
+| Needs you | `#1F8F81`, text `#0E665C`, button `#2C9C8E` on `#03201C` |
+| Building | `#2A549A` |
+| Testing | `#3F6485` |
+| Queued | `#50545D` |
+| Shipped, passed | `#1F7A4F` |
+| Went wrong | `#B3383D`, mark `#C4474C` |
+
+The shadow of the pane is `rgb(23 24 28 / 10%)` in light.
 
 ## Type
 
@@ -235,6 +258,8 @@ The five **stations** are the same on every screen:
 ## Accessibility
 
 - Text at least 4.5:1 against its ground; dimmed items stay above that.
+- What marks a control, such as a button's fill or border, at least 3:1
+  against its ground, in both themes.
 - Stages are told apart by the ring's fill and the name, not by colour alone.
 - Every control is a real button, link or input; icon buttons have a label.
 - A visible focus ring, 2 px turquoise.
