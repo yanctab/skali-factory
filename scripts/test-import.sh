@@ -92,7 +92,10 @@ expect "the stories are in Todo" "By itself,Reserve,Search,Under a closed one" "
 
 # again: what was changed here is kept, and only what is new is copied
 agent_api PATCH "/repos/club/plan/issues/$search" '{"title":"Search faster"}' > /dev/null
-expect "a second run has nothing to do" 1 "$(import club acme/app --yes | grep -c 'Nothing to do')"
+# all of what it said, so that a failure shows it
+expect "a second run has nothing to do" \
+    $'Reading https://github.com/acme/app ...\nNothing to do: every open issue of acme/app is in club/plan already.' \
+    "$(import club acme/app --yes)"
 issue 41 "Later" $'## Parent\n\n#10\n\n## What to build\n\nThe end of #10.\n\n## Blocked by\n\n- Blocked by #12' | jq -s --slurpfile old "$hub/issues" '$old[0] + .' > "$hub/next"
 mv "$hub/next" "$hub/issues"
 # as if it was stopped after one of the two comments, and before the text

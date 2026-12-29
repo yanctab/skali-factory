@@ -145,7 +145,8 @@ fi
 if ! command -v claude > /dev/null 2>&1; then
     echo "Claude Code is missing: https://code.claude.com/docs/en/setup" >&2
     missing=1
-elif ! claude plugin marketplace list 2> /dev/null | grep -q yanctab-marketplace; then
+elif ! marketplaces=$(claude plugin marketplace list 2> /dev/null) ||
+    ! grep -q yanctab-marketplace <<< "$marketplaces"; then
     echo "The skali plugin's marketplace is missing. Add it, then start claude here:" >&2
     echo "  claude plugin marketplace add yanctab/yanctab-claude-marketplace" >&2
     missing=1

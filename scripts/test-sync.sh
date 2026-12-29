@@ -49,9 +49,12 @@ session() { # <repo> [arguments]: as a session, without a terminal
 result() { # <command...>; "done" or "refused"
     "$@" > /dev/null 2>&1 && echo "done" || echo refused
 }
-says() { # <text> <answer> <repo>: how often a sync says it
+says() { # <text> <answer> <repo>: how often a sync says it; if never, what it said
     sync "$2" "$3" > "$hub/said" || true
-    grep -c -- "$1" "$hub/said" || true
+    grep -c -- "$1" "$hub/said" || {
+        echo "sync did not say '$1', but:" >&2
+        cat "$hub/said" >&2
+    }
 }
 agent_git() { # as the agents' account
     GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.$base.extraHeader" \
