@@ -8,6 +8,7 @@ import { loadStories } from "../domain/stories";
 import { Board } from "./Board";
 import { FilterBar, readFilters } from "./FilterBar";
 import { StoryList } from "./StoryList";
+import { StoryPanel } from "./StoryPanel";
 
 export function Stories({ gitea, giteaAddress }: { gitea: Gitea; giteaAddress: string }) {
   const project = useParams().project!;
@@ -26,12 +27,10 @@ export function Stories({ gitea, giteaAddress }: { gitea: Gitea; giteaAddress: s
     queryFn: () => loadStories(gitea, project),
   });
   const shown = filterStories(stories.data ?? [], filters);
-  // where the stories are in Gitea
-  const issues = `${giteaAddress}/${project}/plan/issues`;
   return (
     <Page
       breadcrumb={[{ name: project, to: `/${project}` }, "Stories"]}
-      inGitea={issues}
+      inGitea={`${giteaAddress}/${project}/plan/issues`}
       title="Stories"
       views={[
         { name: "List", to: view(false), current: !onBoard },
@@ -62,12 +61,13 @@ export function Stories({ gitea, giteaAddress }: { gitea: Gitea; giteaAddress: s
           {shown.length === 0 ? (
             <p className="mt-6 text-secondary">No story matches these filters.</p>
           ) : onBoard ? (
-            <Board stories={shown} issues={issues} />
+            <Board stories={shown} />
           ) : (
-            <StoryList stories={shown} issues={issues} />
+            <StoryList stories={shown} />
           )}
         </>
       )}
+      <StoryPanel gitea={gitea} giteaAddress={giteaAddress} project={project} />
     </Page>
   );
 }

@@ -203,3 +203,32 @@
     padding-left: 1em;
   }
 }
+
+/* a story's panel, on the right over the list */
+@layer components {
+  .story-panel {
+    width: min(40rem, 100vw);
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0 0 0 auto;
+    padding: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 0;
+    border-left: 1px solid var(--border);
+    background: var(--pane);
+    color: var(--text);
+    box-shadow: 0 24px 60px var(--pane-shadow);
+  }
+
+  .story-panel::backdrop {
+    /* the list stays in sight, so that the developer keeps their place */
+    background: color-mix(in srgb, var(--ground) 65%, transparent);
+  }
+
+  /* the page behind does not scroll; its place is kept */
+  html:has(.story-panel[open]) {
+    overflow: hidden;
+  }
+}

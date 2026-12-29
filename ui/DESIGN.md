@@ -195,6 +195,28 @@ The five **stations** are the same on every screen:
 - On the right: the feature with its progress, what it builds on, what waits
   for it, its labels.
 
+### Story panel
+
+- A story that is opened from a list, a board or a feature's page shows in a
+  panel on the right, over the list, which stays in sight, dimmed. Close,
+  Escape, Back and a press beside the panel return to the same place. The
+  address names the story (`?story=58`).
+- Top bar: the ring, "Story 58", Open in Gitea and Close.
+- Title, then chips: the stage, the feature and the labels. Then what blocks
+  it, the pull requests, the text and the comments.
+- Labels in words, as the lists say them: `repo/web` is "web", `type/story`
+  is "Story", `type/bug` "Bug", `type/test` "Test by hand".
+- A pull request: its title, repo and number, its state (Open, Draft, Merged,
+  Closed) and the check on its newest commit: "Check passed", "Check failed",
+  "Check running", "Not checked", each with a mark of its own. Its border is
+  turquoise while it waits on you.
+- An open pull request whose check passed with a main that has changed since
+  says "Passed on an older main", in secondary text, as `skali-work` calls it
+  outdated. It is tested again before a merge. A merged or closed one is not
+  compared with main.
+- A draft's title is shown without Gitea's "WIP:" or "[WIP]": its state says
+  "Draft".
+
 ### Stories
 
 - Filters as chips under the top bar: feature (with counts), type (Story, Bug,

@@ -1,0 +1,31 @@
+import { useCallback } from "react";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
+
+// The story whose panel is open is in the address, so that Back closes it and
+// an address can open it.
+export function useStoryPanel() {
+  const [search] = useSearchParams();
+  const { state } = useLocation();
+  const navigate = useNavigate();
+  const asked = search.get("story");
+
+  // the address of this page with a story's panel open
+  const to = (story: number) => {
+    const next = new URLSearchParams(search);
+    next.set("story", String(story));
+    return { search: `?${next}` };
+  };
+
+  const close = useCallback(() => {
+    // opened from this page: back to it, and history gets no longer
+    if ((state as { fromList?: boolean } | null)?.fromList) return void navigate(-1);
+    const next = new URLSearchParams(search);
+    next.delete("story");
+    void navigate({ search: next.size ? `?${next}` : "" }, { replace: true });
+  }, [navigate, search, state]);
+
+  return { open: asked === null ? null : Number(asked), to, close };
+}
+
+// what a link that opens the panel carries along
+export const fromList = { fromList: true };

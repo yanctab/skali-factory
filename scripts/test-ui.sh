@@ -94,6 +94,53 @@ blocks() { # <story number> <the number of the story that comes first>
 blocks "$(jq .number <<< "$transfer")" 3
 blocks 1 2
 
+# the bank transfer has a text and a comment
+number=$(jq .number <<< "$transfer")
+factory_api PATCH "/repos/club/plan/issues/$number" "$(jq -n --arg body '## What to build
+
+Members pay by bank transfer.' '{body: $body}')" > /dev/null
+factory_api POST "/repos/club/plan/issues/$number/comments" \
+    '{"body":"The bank file comes **every night**."}' > /dev/null
+
+# the bank transfer has pull requests in two repos, in every state, with every check
+main_of() { # <repo>
+    factory_api GET "/repos/club/$1/branches/main" | jq -r .commit.id
+}
+check() { # <repo> <commit> <state> [main]: as `skali-work pr check` writes it, with main
+    factory_api POST "/repos/club/$1/statuses/$2" "$(jq -n --arg state "$3" --arg main "${4:-$(main_of "$1")}" \
+        '{$state, context: "just lint and test", description: "\($state) with main \($main)"}')" > /dev/null
+}
+commit() { # <repo> <file> <branch to start from> [new branch]
+    factory_api POST "/repos/club/$1/contents/$2" "$(jq -n --arg from "$3" --arg to "${4:-}" \
+        '{content: ("made up\n" | @base64), branch: $from, new_branch: $to}')" > /dev/null
+}
+pull() { # <repo> <branch> <title>; prints the newest commit of the new pull request
+    commit "$1" "$2.txt" main "$2"
+    factory_api POST "/repos/club/$1/pulls" "$(jq -n --arg head "$2" --arg title "$3" --arg body "For club/plan#$number" \
+        '{$title, $head, base: "main", $body}')" | jq -r .head.sha
+}
+check app "$(factory_api GET /repos/club/app/pulls/1 | jq -r .head.sha)" success
+commit app amount.txt feat/transfer
+factory_api POST /orgs/club/repos '{"name":"web","auto_init":true,"default_branch":"main"}' > /dev/null
+check web "$(pull web bank-file 'feat: read the bank file')" success
+# the main from before the merge below
+old_main=$(main_of web)
+# Gitea takes a moment before it can merge a new pull request
+merged=
+for _ in {1..20}; do
+    if factory_api POST /repos/club/web/pulls/1/merge '{"Do":"squash"}' > /dev/null 2>&1; then
+        merged=yes
+        break
+    fi
+    sleep 0.5
+done
+[[ -n $merged ]] || factory_api POST /repos/club/web/pulls/1/merge '{"Do":"squash"}'
+check web "$(pull web reminder 'WIP: feat: send a reminder')" pending
+check web "$(pull web by-post 'feat: send the invoice by post')" failure
+factory_api PATCH /repos/club/web/pulls/3 '{"state":"closed"}' > /dev/null
+# open, and passed with a main that has changed since
+check web "$(pull web export 'feat: export the payments')" success "$old_main"
+
 UI_URL=http://skali-factory.localhost:$FACTORY_UI_PORT GITEA_URL=$base PERSON_PASSWORD=$password \
     pnpm --dir ui exec playwright test || errors=$((errors + 1))
 

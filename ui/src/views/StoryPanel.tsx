@@ -1,0 +1,270 @@
+import { useEffect, useRef } from "react";
+import { useQuery } from "@tanstack/react-query";
+import type { Gitea } from "../api/gitea";
+import { Markdown } from "../app/Markdown";
+import { ReadError } from "../app/ReadError";
+import { StatusRing } from "../app/StatusRing";
+import { loadStories, stations, type Story } from "../domain/stories";
+import { labelWords, loadStory } from "../domain/story";
+import type { Check, StoryPull } from "../domain/pulls";
+import { useStoryPanel } from "./useStoryPanel";
+
+type Props = { gitea: Gitea; giteaAddress: string; project: string };
+
+// a stage's chip, in its colour
+const stages: Record<Story["status"], string> = {
+  open: "border-queued/40 bg-queued/10 text-queued",
+  working: "border-building/40 bg-building/10 text-building",
+  review: "border-needs-you/40 bg-needs-you/10 text-needs-you-text",
+  "to-test": "border-needs-you/40 bg-needs-you/10 text-needs-you-text",
+  done: "border-shipped/40 bg-shipped/10 text-shipped",
+};
+
+function Stage({ status }: { status: Story["status"] }) {
+  const { name } = stations.find((station) => station.status === status)!;
+  const waitsOnYou = status === "review" || status === "to-test";
+  return (
+    <span className={`rounded-full border px-3 text-xs leading-6 ${stages[status]}`}>
+      {waitsOnYou ? `${name}, waits on you` : name}
+    </span>
+  );
+}
+
+const chip = "rounded-full border border-border px-3 text-xs leading-6 text-muted";
+
+const day = (at: string) =>
+  new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+
+const states: Record<StoryPull["state"], string> = {
+  open: "Open",
+  draft: "Draft",
+  merged: "Merged",
+  closed: "Closed",
+};
+
+// what a check says, in words, a colour and a mark: never by colour alone
+const checks: Record<Check, { words: string; colour: string; mark: string }> = {
+  success: { words: "Check passed", colour: "text-shipped", mark: "M3 8.5l3.5 3.5L13 4.5" },
+  failed: { words: "Check failed", colour: "text-wrong", mark: "M4 4l8 8M12 4l-8 8" },
+  running: { words: "Check running", colour: "text-building", mark: "M8 2a6 6 0 1 1-6 6" },
+  missing: { words: "Not checked", colour: "text-muted", mark: "M3 8h10" },
+  // passed, but main has changed since: it is tested again before a merge
+  outdated: {
+    words: "Passed on an older main",
+    colour: "text-secondary",
+    mark: "M3 8.5l3.5 3.5L13 4.5",
+  },
+};
+
+function PullCard({ pull, waits }: { pull: StoryPull; waits: boolean }) {
+  const check = checks[pull.check];
+  return (
+    // turquoise while it waits on the developer
+    <li
+      className={`rounded-[10px] border bg-raised p-3 ${waits ? "border-needs-you" : "border-border"}`}
+    >
+      <a href={pull.url} className="font-semibold break-words hover:underline">
+        {pull.title}
+      </a>
+      <p className="mt-1 flex flex-wrap items-center gap-x-4 text-xs">
+        <span className="text-muted">
+          {pull.repo} {pull.number}
+        </span>
+        <span className="text-secondary">{states[pull.state]}</span>
+        <span className={`ml-auto flex items-center gap-1 ${check.colour}`}>
+          <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4">
+            <path d={check.mark} fill="none" stroke="currentColor" strokeWidth="1.8" />
+          </svg>
+          {check.words}
+        </span>
+      </p>
+    </li>
+  );
+}
+
+type Read = Awaited<ReturnType<typeof loadStory>>;
+
+// what Gitea holds about the story, in the order that the developer needs it
+function Details({ read, status }: { read: Read; status: Story["status"] }) {
+  return (
+    <>
+      {read.blockers.length > 0 && (
+        <ul aria-label="Blockers" className="mt-4 flex flex-col items-start gap-1">
+          {read.blockers.map((blocker) => (
+            <li key={blocker.url}>
+              <a
+                href={blocker.url}
+                className={`flex min-h-10 items-center hover:underline ${
+                  blocker.open
+                    ? "rounded-full border border-strong px-4 text-text hover:bg-hover"
+                    : "text-muted"
+                }`}
+              >
+                {blocker.open ? "Waits on" : "After"} {blocker.number} {blocker.title}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+      <section aria-labelledby="story-pulls" className="mt-6">
+        <h3 id="story-pulls" className="pb-3 text-base font-semibold">
+          Pull requests
+        </h3>
+        {read.pulls.length === 0 ? (
+          <p className="text-muted">No pull request yet.</p>
+        ) : (
+          <ul aria-labelledby="story-pulls" className="flex flex-col gap-2">
+            {read.pulls.map((pull) => (
+              <PullCard
+                key={pull.url}
+                pull={pull}
+                waits={status === "review" && pull.state === "open"}
+              />
+            ))}
+          </ul>
+        )}
+      </section>
+      <div className="mt-6 border-t border-hairline pt-6">
+        {read.body.trim() ? (
+          <Markdown text={read.body} from={read.url} />
+        ) : (
+          <p className="text-muted">This story has no text.</p>
+        )}
+      </div>
+      <section aria-labelledby="story-comments" className="mt-8 border-t border-hairline pt-6">
+        <h3 id="story-comments" className="pb-3 text-base font-semibold">
+          Comments
+        </h3>
+        {read.comments.length === 0 ? (
+          <p className="text-muted">No comments yet.</p>
+        ) : (
+          <ul aria-labelledby="story-comments" className="flex flex-col gap-3">
+            {read.comments.map((comment) => (
+              <li key={comment.url} className="rounded-[10px] border border-border bg-raised p-3">
+                <a
+                  href={comment.url}
+                  className="mb-1 inline-block text-xs text-muted hover:underline"
+                >
+                  {comment.author} on {day(comment.at)}
+                </a>
+                <Markdown text={comment.body} from={comment.url} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </>
+  );
+}
+
+// the panel of the story that the address names, over the page that lists it
+export function StoryPanel(props: Props) {
+  const { open, close } = useStoryPanel();
+  if (open === null) return null;
+  return <Panel key={open} {...props} number={open} onClose={close} />;
+}
+
+type PanelProps = Props & { number: number; onClose: () => void };
+
+function Panel({ gitea, project, number, onClose }: PanelProps) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  // the same as the list reads
+  const stories = useQuery({
+    queryKey: ["stories", project],
+    queryFn: () => loadStories(gitea, project),
+  });
+  const story = stories.data?.find((story) => story.number === number);
+  const details = useQuery({
+    queryKey: ["story", project, number],
+    queryFn: () => loadStory(gitea, project, number),
+    // asking for a story that is not there would log an error
+    enabled: story !== undefined,
+  });
+  const error = stories.error ?? details.error;
+
+  useEffect(() => {
+    const from = document.activeElement as HTMLElement | null;
+    dialog.current!.showModal();
+    // back to the row that opened it, without moving the page
+    return () => from?.focus({ preventScroll: true });
+  }, []);
+
+  return (
+    <dialog
+      ref={dialog}
+      aria-labelledby="story-title"
+      className="story-panel"
+      // Escape
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      // a press beside the panel is one on the dialog itself
+      onClick={(event) => event.target === dialog.current && onClose()}
+    >
+      <div className="flex min-h-full flex-col">
+        <header className="sticky top-0 flex min-h-12 items-center gap-3 border-b border-hairline bg-pane px-5">
+          {story && <StatusRing status={story.status} />}
+          <span className="text-muted">Story {number}</span>
+          {details.data && (
+            <a
+              href={details.data.url}
+              className="ml-auto flex min-h-10 items-center text-needs-you-text hover:underline"
+            >
+              Open in Gitea
+            </a>
+          )}
+          <button
+            type="button"
+            aria-label="Close"
+            className={`${details.data ? "" : "ml-auto "}flex size-10 cursor-pointer items-center justify-center rounded-lg text-muted hover:bg-hover hover:text-text`}
+            onClick={onClose}
+          >
+            <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4">
+              <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.6" />
+            </svg>
+          </button>
+        </header>
+        <div className="px-5 py-6">
+          <h2 id="story-title" className="text-[22px] leading-snug font-bold text-balance">
+            {story?.title ?? `Story ${number}`}
+          </h2>
+          {story && (
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <Stage status={story.status} />
+              {story.feature && (
+                <span className={chip}>
+                  F{story.feature.id} {story.feature.title}
+                </span>
+              )}
+              {details.data && details.data.labels.length > 0 && (
+                <ul aria-label="Labels" className="contents">
+                  {details.data.labels.map((label) => (
+                    <li key={label} className={chip}>
+                      {labelWords(label)}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+          {error ? (
+            <ReadError
+              what="The story"
+              error={error}
+              onRetry={() => void (stories.error ? stories.refetch() : details.refetch())}
+            />
+          ) : stories.data && !story ? (
+            <p className="mt-4 text-secondary">
+              There is no story {number} in {project}/plan.
+            </p>
+          ) : !details.data ? (
+            <p className="mt-4 text-secondary">Loading the story.</p>
+          ) : (
+            <Details read={details.data} status={story!.status} />
+          )}
+        </div>
+      </div>
+    </dialog>
+  );
+}

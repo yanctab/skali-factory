@@ -47,6 +47,11 @@ Queued, Building, Review, Testing and Shipped. A story is in the station that
 its board column and its pull requests say, as `skali-work` works it out. The
 list and the board filter by feature, repo and type.
 
+A story opens in a panel over the list, the board or the feature's page: its
+text, status, labels, blockers and comments, and its pull requests from the
+project's repos, each with its state and the check that `skali-work pr check`
+wrote on its newest commit.
+
 The tokens of the login stay in the browser tab and are gone with it; Log out
 drops them. It does not end your login in Gitea: the browser keeps a note that
 you logged out, so that the interface waits for a click on Log in. Why this is
