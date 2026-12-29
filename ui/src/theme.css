@@ -1,0 +1,106 @@
+@import "tailwindcss";
+
+/* The roles of DESIGN.md. No colour outside them. Dark comes first. */
+:root {
+  --ground: #0d0e11;
+  --pane: #131418;
+  --hover: #1a1c21;
+  --border: #24262c;
+  --hairline: #1e2025;
+  --text: #ecedef;
+  --text-secondary: #c9ccd3;
+  --muted: #9a9da6;
+  --needs-you: #3fbfb0;
+  --needs-you-text: #5fcfc2;
+  --needs-you-button: #2fa899;
+  --on-needs-you: #03201c;
+  --building: #7fa6e6;
+  --queued: #a3a7b0;
+  --faint: #7c808a;
+  --strong: #6b6e75;
+  --wrong: #e58a8d;
+  --pane-shadow: rgb(0 0 0 / 35%);
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --ground: #e9eaee;
+    --pane: #ffffff;
+    --hover: #dfe1e6;
+    --border: #d5d7de;
+    --hairline: #e7e8ec;
+    --text: #17181c;
+    --text-secondary: #3a3d45;
+    --muted: #52565f;
+    --faint: #5f636d;
+    --strong: #84878f;
+    --wrong: #b3383d;
+    --needs-you: #1f8f81;
+    --needs-you-text: #0e665c;
+    --needs-you-button: #2c9c8e;
+    --building: #2a549a;
+    --queued: #50545d;
+    --pane-shadow: rgb(23 24 28 / 10%);
+    color-scheme: light;
+  }
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-ground: var(--ground);
+  --color-pane: var(--pane);
+  --color-hover: var(--hover);
+  --color-border: var(--border);
+  --color-hairline: var(--hairline);
+  --color-text: var(--text);
+  --color-secondary: var(--text-secondary);
+  --color-muted: var(--muted);
+  --color-needs-you: var(--needs-you);
+  --color-needs-you-text: var(--needs-you-text);
+  --color-needs-you-button: var(--needs-you-button);
+  --color-on-needs-you: var(--on-needs-you);
+  --color-building: var(--building);
+  --color-queued: var(--queued);
+  --color-faint: var(--faint);
+  --color-strong: var(--strong);
+  --color-wrong: var(--wrong);
+  --font-sans: Geist, system-ui, sans-serif;
+  --shadow-pane: 0 24px 60px var(--pane-shadow);
+}
+
+@layer base {
+  body {
+    min-height: 100vh;
+    /* one faint glow at the top, behind the pane */
+    background:
+      radial-gradient(70% 260px at 50% 0, color-mix(in srgb, var(--needs-you) 5%, transparent), transparent)
+        no-repeat,
+      var(--ground);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--needs-you);
+    outline-offset: 2px;
+  }
+}
+
+/* the accent of the á is the wordmark's mark, a short turquoise dash */
+.accented {
+  position: relative;
+}
+
+.accented::after {
+  content: "";
+  position: absolute;
+  top: 0.12em;
+  left: 0.14em;
+  width: 0.42em;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--needs-you);
+  transform: rotate(-28deg);
+}

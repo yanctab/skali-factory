@@ -21,7 +21,7 @@ just build > /dev/null
 # the other tests run at the same time
 logs=$(mktemp -d)
 declare -A others
-for name in start project backup admin import sync read-key ui-setup; do
+for name in start project backup admin import sync read-key ui-setup ui; do
     "scripts/test-$name.sh" > "$logs/$name" 2>&1 &
     others[$name]=$!
 done
@@ -117,8 +117,13 @@ compose up --detach --wait --wait-timeout 90 gitea mcp > /dev/null 2>&1
 expect "the repo is still there after a restart" 200 "$(http_status "${login[@]}" "$base/api/v1/repos/tester/demo")"
 
 for name in "${!others[@]}"; do
-    wait "${others[$name]}" || errors=$((errors + 1))
+    status=0
+    wait "${others[$name]}" || status=$?
     cat "$logs/$name"
+    if [[ $status -ne 0 ]]; then
+        echo "FAIL scripts/test-$name.sh ended with status $status"
+        errors=$((errors + 1))
+    fi
 done
 
 if [[ $errors -ne 0 ]]; then

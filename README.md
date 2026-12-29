@@ -11,6 +11,8 @@ just setup         # check and install the tools
 just dev           # start Gitea, its MCP server and the interface
 just admin <name>  # make your login, and let your git in without a password
 just stop          # stop them; the data is kept
+just lint          # check the scripts, the configuration files and the interface
+just test          # test everything, on Gitea instances of their own
 ```
 
 Gitea is at http://skali-gitea.localhost:3000. Only this machine can reach it, and
@@ -23,8 +25,15 @@ The data is in the Docker volumes `skali-factory_data` and
 ## The interface
 
 `just dev` also serves our own interface at
-http://skali-factory.localhost:3002, on this machine only. For now it is a
-page that says it is not built yet.
+http://skali-factory.localhost:3002, on this machine only. You log in there
+through Gitea, which asks you the first time to approve it, and see your
+projects in the sidebar: the organisations you are a member of that have a
+`plan` repo. A project opens in Gitea for now. The tokens of the login stay in
+the browser tab, and Log out drops them.
+
+It is a React app in `ui/`, designed as `ui/DESIGN.md` says. `just test` runs
+its Vitest tests, and its Playwright tests in Chromium against a Gitea of
+their own; `just setup` installs that browser.
 
 It is a small Caddy container that serves the built app and forwards `/api`
 and `/login/oauth` to Gitea, so that both have one address. `just dev` sets
@@ -33,7 +42,7 @@ it all up:
 - It builds `ui/` with `just build` when there is no build, or `ui/` changed.
 - It registers the interface in Gitea as a public OAuth2 application, which
   belongs to the `factory` account, and repairs it when it is not in order.
-- It writes its `client_id` and the scopes to ask for to
+- It writes its `client_id`, the scopes to ask for and Gitea's address to
   `~/.config/skali-factory/ui/config.json`, which the app reads. The reason for
   each scope is in `scripts/gitea.sh`.
 

@@ -100,7 +100,7 @@ ensure_built() {
 
 # The interface logs people in as a public OAuth2 application, which belongs to
 # the scripts' own account. It is made or repaired only when it is not in order,
-# and the interface learns its client_id from config.json.
+# and the interface learns its client_id and Gitea's address from config.json.
 ui_app="skali-factory interface"
 # The narrowest scopes that Gitea 28.5 honours for what F11 reads and does:
 # - read:user: who is logged in
@@ -129,7 +129,9 @@ ensure_oauth_app() {
         app=$reply
         echo "Repaired the interface's registration in Gitea."
     fi
-    config=$(jq --arg scope "$ui_scope" '{client_id, scope: $scope}' <<< "$app")
+    # the page that approves the interface is Gitea's own, at Gitea's own address
+    config=$(jq --arg scope "$ui_scope" --arg gitea "$(url skali-gitea gitea 3000)" \
+        '{client_id, scope: $scope, $gitea}' <<< "$app")
     mkdir -p "$FACTORY_UI_CONFIG_DIR"
     [[ -f "$file" && "$(< "$file")" == "$config" ]] || echo "$config" > "$file"
 }

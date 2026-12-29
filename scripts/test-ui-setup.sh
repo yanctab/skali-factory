@@ -38,6 +38,8 @@ expect "config.json names a public OAuth2 application with the interface's callb
     "false $ui/callback" \
     "$(applications | jq -r --arg id "$client" '.[] | select(.client_id == $id) | "\(.confidential_client) \(.redirect_uris | join(" "))"' 2> /dev/null || true)"
 
+expect "config.json says where Gitea is" "$base" "$(answer "$ui/config.json" | jq -r .gitea 2> /dev/null || true)"
+
 # what a second run must leave as it is
 config=$XDG_CONFIG_HOME/skali-factory/ui/config.json
 kept() {

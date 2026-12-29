@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="color-scheme" content="dark light" />
     <title>skáli</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -11,18 +11,9 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Geist:wght@400;600;700&display=swap"
     />
-    <link rel="stylesheet" href="/style.css" />
   </head>
   <body>
-    <header>
-      <span class="wordmark" role="img" aria-label="skáli"
-        ><span aria-hidden="true">sk<span class="accented">a</span>li</span></span
-      >
-    </header>
-    <main>
-      <h1>The interface is not built yet</h1>
-      <p>Until it is, features, stories and pull requests are in Gitea.</p>
-      <p><a href="http://skali-gitea.localhost:3000">Open in Gitea</a></p>
-    </main>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
