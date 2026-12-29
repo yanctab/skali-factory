@@ -1,6 +1,7 @@
 import type { Gitea } from "../api/gitea";
 import { loadBlockers } from "./blockers";
 import { loadPulls } from "./pulls";
+import { storyTypes } from "./stories";
 
 const typeWords: Record<string, string> = { story: "Story", bug: "Bug", test: "Test by hand" };
 
@@ -11,9 +12,20 @@ export function labelWords(label: string) {
   return label;
 }
 
+// the filter of Stories that shows the stories with a label, when it has one
+export function labelFilter(label: string) {
+  if (label.startsWith("repo/")) {
+    return new URLSearchParams({ repo: label.slice("repo/".length) }).toString();
+  }
+  const type = storyTypes.find((type) => label === `type/${type}`);
+  return type ? `type=${type}` : null;
+}
+
 export type Comment = { url: string; author: string; at: string; body: string };
 
-type Issue = { html_url: string; body: string; labels: { name: string }[] };
+export type Label = { id: number; name: string };
+
+type Issue = { html_url: string; body: string; labels: Label[] };
 
 type TimelineEntry = Parameters<typeof loadPulls>[3][number] & {
   html_url: string;
@@ -42,7 +54,7 @@ export async function loadStory(gitea: Gitea, project: string, number: number) {
   return {
     url: issue.html_url,
     body: issue.body,
-    labels: issue.labels.map((label) => label.name),
+    labels: issue.labels,
     blockers: blockers.get(number)!,
     pulls: await loadPulls(gitea, project, number, timeline),
     comments,

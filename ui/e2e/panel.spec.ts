@@ -74,6 +74,26 @@ test("a press beside the panel closes it, and an address can open it", async ({
   await expect(page).toHaveURL(`${baseURL}/club/stories`);
 });
 
+test("a blocker whose work is merged is shown as after it, as for skali-work", async ({ page }) => {
+  // the bug in Building waits on the manual test, which is in Testing and so merged
+  await page.route("**/api/v1/repos/club/plan/issues/3/dependencies*", (route) =>
+    route.fulfill({
+      json: [
+        {
+          number: 4,
+          title: "Pay with a real card",
+          html_url: `${process.env.GITEA_URL}/club/plan/issues/4`,
+          state: "open",
+        },
+      ],
+    }),
+  );
+  await openClub(page, "/club/stories?story=3");
+  const blocker = panel(page).getByRole("link", { name: /Pay with a real card/ });
+  await expect(blocker).toHaveText("After 4 Pay with a real card");
+  await expect(blocker).not.toHaveClass(/rounded-full/);
+});
+
 test("the panel shows the story's text, status, labels, blockers and comments", async ({
   page,
 }) => {
@@ -152,4 +172,80 @@ test("the story, each pull request and each comment link to Gitea", async ({ pag
   );
   await story.getByRole("link", { name: "Open in Gitea" }).click();
   await expect(page).toHaveURL(`${gitea}/club/plan/issues/5`);
+});
+
+test("focus is on Close every time the panel opens", async ({ page, baseURL }) => {
+  await openClub(page, "/club/stories");
+  const row = list(page).getByRole("link", { name: /Sign-up form/ });
+  const close = panel(page).getByRole("button", { name: "Close" });
+  await row.focus();
+  // the second time, the story is already read when the panel opens
+  for (let time = 0; time < 2; time++) {
+    await page.keyboard.press("Enter");
+    await expect(panel(page).getByRole("link", { name: "Open in Gitea" })).toBeVisible();
+    await expect(close).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(panel(page)).toBeHidden();
+    await expect(row).toBeFocused();
+  }
+  await expect(page).toHaveURL(`${baseURL}/club/stories`);
+});
+
+test("an address with no story number opens no panel", async ({ page }) => {
+  await openClub(page, "/club/stories");
+  for (const asked of ["abc", "", "0", "-1", "1.5", "0x2"]) {
+    await page.goto(`/club/stories?story=${asked}`);
+    // by its text: an open panel would take the list's roles away
+    await expect(page.getByRole("main").getByText("Sign-up form")).toBeVisible();
+    await expect(panel(page)).toBeHidden();
+  }
+  // the page works as ever
+  await list(page)
+    .getByRole("link", { name: /Sign-up form/ })
+    .click();
+  await expect(panel(page).getByRole("heading", { level: 2 })).toHaveText(/Sign-up form/);
+});
+
+test("the panel says when there is no story with the number in the address", async ({ page }) => {
+  await openClub(page, "/club/stories?story=999");
+  await expect(panel(page).getByText("There is no story 999 in club/plan.")).toBeVisible();
+  await panel(page).getByRole("button", { name: "Close" }).click();
+  await expect(panel(page)).toBeHidden();
+});
+
+const chip = (page: Page, name: string | RegExp) =>
+  panel(page).getByRole("link", { name, exact: true });
+
+test("the feature chip leads to the feature's page", async ({ page }) => {
+  await openClub(page, "/club/stories?story=5");
+  await chip(page, /^F\d+ Members can pay$/).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^F\d+ Members can pay$/);
+  await expect(panel(page)).toBeHidden();
+});
+
+test("a repo or type chip leads to the list filtered on it", async ({ page, baseURL }) => {
+  await openClub(page, "/club/stories");
+  for (const [name, filter, group] of [
+    ["web", "repo=web", "Repo"],
+    ["Story", "type=story", "Type"],
+  ]) {
+    await page.goto("/club/stories?story=5");
+    await chip(page, name).click();
+    await expect(page).toHaveURL(`${baseURL}/club/stories?${filter}`);
+    await expect(panel(page)).toBeHidden();
+    await expect(
+      page.getByRole("group", { name: group }).getByRole("button", { name }),
+    ).toHaveAttribute("aria-pressed", "true");
+  }
+});
+
+test("another label's chip leads to the stories with it in Gitea", async ({ page }) => {
+  await openClub(page, "/club/stories?story=4");
+  await chip(page, "urgent").click();
+  await expect(page).toHaveURL(
+    new RegExp(`^${process.env.GITEA_URL}/club/plan/issues\\?state=all&labels=\\d+$`),
+  );
+  await expect(page.getByRole("link", { name: "Pay with a real card" })).toBeVisible();
+  // also one that is done
+  await expect(page.getByRole("link", { name: "Member table" })).toBeVisible();
 });

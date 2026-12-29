@@ -8,6 +8,8 @@ export function useStoryPanel() {
   const { state } = useLocation();
   const navigate = useNavigate();
   const asked = search.get("story");
+  // anything but a story's number opens no panel
+  const open = asked !== null && /^[1-9]\d*$/.test(asked) ? Number(asked) : null;
 
   // the address of this page with a story's panel open
   const to = (story: number) => {
@@ -24,7 +26,7 @@ export function useStoryPanel() {
     void navigate({ search: next.size ? `?${next}` : "" }, { replace: true });
   }, [navigate, search, state]);
 
-  return { open: asked === null ? null : Number(asked), to, close };
+  return { open, to, close };
 }
 
 // what a link that opens the panel carries along

@@ -55,7 +55,8 @@ list and the board filter by feature, repo and type.
 A story opens in a panel over the list, the board or the feature's page: its
 text, status, labels, blockers and comments, and its pull requests from the
 project's repos, each with its state and the check that `skali-work pr check`
-wrote on its newest commit.
+wrote on its newest commit. Its chips lead to the feature's page, and to the
+stories with the same label.
 
 The tokens of the login stay in the browser tab and are gone with it; Log out
 drops them. It does not end your login in Gitea: the browser keeps a note that

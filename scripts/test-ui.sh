@@ -81,6 +81,11 @@ place "$bug" "In progress"
 factory_api PATCH /repos/club/plan/issues/3 '{"assignees":["agent"]}' > /dev/null
 manual=$(post issues "{\"title\":\"Pay with a real card\",\"milestone\":$payments,\"labels\":[$web,$(label type/test)]}")
 place "$manual" "To test"
+# a label that says neither a repo nor a type, on it and on the story that is done
+urgent=$(post labels '{"name":"urgent","color":"#b3383d"}')
+for story in 2 4; do
+    factory_api POST "/repos/club/plan/issues/$story/labels" "{\"labels\":[$urgent]}" > /dev/null
+done
 # and one in Review: in progress, with an open pull request that says it is for it
 transfer=$(factory_api POST /repos/club/plan/issues \
     "{\"title\":\"Pay by bank transfer\",\"milestone\":$payments,\"labels\":[$web,$(label type/story)]}")
