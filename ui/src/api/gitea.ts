@@ -29,8 +29,11 @@ export function createGitea(fetch: typeof window.fetch, accessToken: () => Promi
     // every page of a list
     async list<T>(path: string) {
       const all: T[] = [];
+      const query = path.includes("?") ? "&" : "?";
       for (let page = 1; ; page++) {
-        const items = await read<T[]>(await request(`${path}?limit=${pageSize}&page=${page}`));
+        const items = await read<T[]>(
+          await request(`${path}${query}limit=${pageSize}&page=${page}`),
+        );
         all.push(...items);
         if (items.length < pageSize) return all;
       }

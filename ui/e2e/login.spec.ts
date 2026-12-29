@@ -26,10 +26,7 @@ test("lists the projects that the person is a member of, and only those", async 
   await logIn(page);
   const projects = page.getByRole("navigation", { name: "Projects" });
   await expect(projects.getByRole("listitem")).toHaveText([/club/, /demo.*made-up data/]);
-  await expect(projects.getByRole("link", { name: "club" })).toHaveAttribute(
-    "href",
-    `${gitea}/club`,
-  );
+  await expect(projects.getByRole("link", { name: "club" })).toHaveAttribute("href", "/club");
 });
 
 test("the shell is dark, and light when the system is, in Geist", async ({ page }) => {

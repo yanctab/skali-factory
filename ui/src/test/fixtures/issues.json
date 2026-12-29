@@ -1,0 +1,176 @@
+[
+  {
+    "id": 6,
+    "number": 6,
+    "html_url": "http://skali-gitea.localhost:3000/club/plan/issues/6",
+    "title": "Terms of membership",
+    "body": "",
+    "state": "open",
+    "labels": [
+      {
+        "id": 5,
+        "name": "repo/web"
+      },
+      {
+        "id": 1,
+        "name": "type/story"
+      }
+    ],
+    "milestone": {
+      "id": 1,
+      "title": "Members can sign up"
+    },
+    "updated_at": "2026-12-29T10:20:01Z",
+    "repository": {
+      "id": 1,
+      "name": "plan",
+      "owner": "club",
+      "full_name": "club/plan"
+    }
+  },
+  {
+    "id": 5,
+    "number": 5,
+    "html_url": "http://skali-gitea.localhost:3000/club/plan/issues/5",
+    "title": "Member table",
+    "body": "",
+    "state": "closed",
+    "labels": [
+      {
+        "id": 4,
+        "name": "repo/app"
+      },
+      {
+        "id": 1,
+        "name": "type/story"
+      }
+    ],
+    "milestone": {
+      "id": 1,
+      "title": "Members can sign up"
+    },
+    "updated_at": "2026-12-29T10:20:01Z",
+    "repository": {
+      "id": 1,
+      "name": "plan",
+      "owner": "club",
+      "full_name": "club/plan"
+    }
+  },
+  {
+    "id": 4,
+    "number": 4,
+    "html_url": "http://skali-gitea.localhost:3000/club/plan/issues/4",
+    "title": "Confirm the address",
+    "body": "",
+    "state": "open",
+    "labels": [
+      {
+        "id": 5,
+        "name": "repo/web"
+      },
+      {
+        "id": 1,
+        "name": "type/story"
+      }
+    ],
+    "milestone": {
+      "id": 1,
+      "title": "Members can sign up"
+    },
+    "updated_at": "2026-12-29T10:20:00Z",
+    "repository": {
+      "id": 1,
+      "name": "plan",
+      "owner": "club",
+      "full_name": "club/plan"
+    }
+  },
+  {
+    "id": 3,
+    "number": 3,
+    "html_url": "http://skali-gitea.localhost:3000/club/plan/issues/3",
+    "title": "Welcome email",
+    "body": "",
+    "state": "open",
+    "labels": [
+      {
+        "id": 4,
+        "name": "repo/app"
+      },
+      {
+        "id": 1,
+        "name": "type/story"
+      }
+    ],
+    "milestone": {
+      "id": 1,
+      "title": "Members can sign up"
+    },
+    "updated_at": "2026-12-29T10:20:01Z",
+    "repository": {
+      "id": 1,
+      "name": "plan",
+      "owner": "club",
+      "full_name": "club/plan"
+    }
+  },
+  {
+    "id": 2,
+    "number": 2,
+    "html_url": "http://skali-gitea.localhost:3000/club/plan/issues/2",
+    "title": "Store the member",
+    "body": "",
+    "state": "open",
+    "labels": [
+      {
+        "id": 4,
+        "name": "repo/app"
+      },
+      {
+        "id": 1,
+        "name": "type/story"
+      }
+    ],
+    "milestone": {
+      "id": 1,
+      "title": "Members can sign up"
+    },
+    "updated_at": "2026-12-29T10:20:00Z",
+    "repository": {
+      "id": 1,
+      "name": "plan",
+      "owner": "club",
+      "full_name": "club/plan"
+    }
+  },
+  {
+    "id": 1,
+    "number": 1,
+    "html_url": "http://skali-gitea.localhost:3000/club/plan/issues/1",
+    "title": "Sign-up form",
+    "body": "",
+    "state": "open",
+    "labels": [
+      {
+        "id": 5,
+        "name": "repo/web"
+      },
+      {
+        "id": 1,
+        "name": "type/story"
+      }
+    ],
+    "milestone": {
+      "id": 1,
+      "title": "Members can sign up"
+    },
+    "updated_at": "2026-12-29T10:20:00Z",
+    "repository": {
+      "id": 1,
+      "name": "plan",
+      "owner": "club",
+      "full_name": "club/plan"
+    }
+  }
+]
