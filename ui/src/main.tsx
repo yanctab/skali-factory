@@ -13,8 +13,10 @@ async function start() {
     config,
     origin: location.origin,
     storage: sessionStorage,
+    browserStorage: localStorage,
     fetch: (input, init) => fetch(input, init),
-    goTo: (url) => location.assign(url),
+    // no history entry, so that back from Gitea does not start the login again
+    goTo: (url) => location.replace(url),
     now: Date.now,
   });
   let loginError: string | undefined;
@@ -23,11 +25,11 @@ async function start() {
   const queries = new QueryClient({
     // Gitea is on this machine: show an error at once
     defaultOptions: { queries: { retry: false } },
-    // the login ran out: show the login page again
+    // the login ran out: log in again, or say so after a Log out in another tab
     queryCache: new QueryCache({
       onError: (error) => {
         if (!(error instanceof LoggedOut)) return;
-        loginError = error.message;
+        if (!auth.logsInByItself()) loginError = error.message;
         show();
       },
     }),

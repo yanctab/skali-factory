@@ -233,6 +233,31 @@ The five **stations** are the same on every screen:
   what Enter will do.
 - At the bottom: ↑ ↓ move, Enter opens or does, Esc closes.
 
+## Login
+
+- With no login, the interface does not show its Log in page: it goes to Gitea
+  and back to the page that was opened. Nothing is drawn meanwhile.
+- The Log in page shows after Log out, and with the reason after Gitea
+  refused. Neither starts a login by itself.
+- Log out ends the interface's login, not Gitea's.
+
+**What the browser keeps.** The tokens are in the tab's `sessionStorage`: no
+other tab reads them, and they are gone when the tab closes. A new tab gets its
+own through Gitea. `localStorage`, which all tabs share and which outlives the
+browser, holds only the note that the developer logged out.
+
+**Why that is safe enough.** Gitea and the interface listen on 127.0.0.1 only.
+The interface's address serves only its own build: no script or font comes from
+elsewhere, and the text of a story or a feature is shown without raw HTML. The
+login uses PKCE, and the interface takes only the answer to a login that it
+started.
+
+**Approved once.** Gitea asks a person to approve the interface the first time
+only (`skip_secondary_authorization`, set by `just dev`). The answer goes only
+to the interface's registered address. What this gives up: a program on this
+machine that takes over the interface's port while it is stopped can get a
+login without Gitea asking, if the developer's browser opens its page.
+
 ## Actions
 
 - **Approve and merge** is one click, enabled only when the pull request is

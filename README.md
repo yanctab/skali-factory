@@ -32,7 +32,9 @@ The data is in the Docker volumes `skali-factory_data` and
 
 `just dev` also serves our own interface at
 http://skali-factory.localhost:3002, on this machine only. You log in there
-through Gitea, which asks you the first time to approve it, and see your
+through Gitea, which asks you the first time to approve it. After that the
+interface logs in by itself for as long as your login in Gitea lasts, also in a
+new tab, until you click Log out. You see your
 projects in the sidebar: the organisations you are a member of that have a
 `plan` repo. A project shows its features: each milestone of its plan, with
 how many stories are done, its repos and its last update. A feature's page
@@ -43,8 +45,12 @@ shows every story as a list grouped by station, or as a read-only board with
 the five stations as columns:
 Queued, Building, Review, Testing and Shipped. A story is in the station that
 its board column and its pull requests say, as `skali-work` works it out. The
-list and the board filter by feature, repo and type. The tokens of the login
-stay in the browser tab, and Log out drops them.
+list and the board filter by feature, repo and type.
+
+The tokens of the login stay in the browser tab and are gone with it; Log out
+drops them. It does not end your login in Gitea: the browser keeps a note that
+you logged out, so that the interface waits for a click on Log in. Why this is
+safe enough on your machine is in `ui/DESIGN.md`.
 
 It is a React app in `ui/`, designed as `ui/DESIGN.md` says. `just test` runs
 its Vitest tests, and its Playwright tests in Chromium against a Gitea of
