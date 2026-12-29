@@ -1,0 +1,41 @@
+{
+  "1": [
+    {
+      "id": 2,
+      "number": 2,
+      "html_url": "http://skali-gitea.localhost:3000/club/plan/issues/2",
+      "title": "Member table",
+      "state": "closed",
+      "milestone": {
+        "id": 1,
+        "title": "Members can sign up"
+      },
+      "repository": {
+        "id": 1,
+        "name": "plan",
+        "owner": "club",
+        "full_name": "club/plan"
+      }
+    }
+  ],
+  "3": [],
+  "5": [
+    {
+      "id": 3,
+      "number": 3,
+      "html_url": "http://skali-gitea.localhost:3000/club/plan/issues/3",
+      "title": "Payment is taken twice",
+      "state": "open",
+      "milestone": {
+        "id": 3,
+        "title": "Members can pay"
+      },
+      "repository": {
+        "id": 1,
+        "name": "plan",
+        "owner": "club",
+        "full_name": "club/plan"
+      }
+    }
+  ]
+}

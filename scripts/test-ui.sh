@@ -46,6 +46,17 @@ app=$(post labels '{"name":"repo/app","color":"#1f6feb"}')
 web=$(post labels '{"name":"repo/web","color":"#1f6feb"}')
 signup=$(post milestones '{"title":"Members can sign up"}')
 post milestones '{"title":"Invoices by email"}' > /dev/null
+# the text of the first feature is a file of the plan; the second has none
+text='## What it brings
+
+People become members **by themselves**, without the board typing them in.
+
+- A sign-up form
+- A table of the members
+
+The fields are in [the form](../docs/form.md).'
+factory_api POST "/repos/club/plan/contents/features/F$signup.md" \
+    "$(jq -n --arg text "$text" '{content: ($text | @base64), branch: "main"}')" > /dev/null
 post issues "{\"title\":\"Sign-up form\",\"milestone\":$signup,\"labels\":[$web]}" > /dev/null
 post issues "{\"title\":\"Member table\",\"milestone\":$signup,\"labels\":[$app]}" > /dev/null
 factory_api PATCH /repos/club/plan/issues/2 '{"state":"closed"}' > /dev/null
@@ -73,6 +84,15 @@ factory_api POST /repos/club/app/contents/transfer.txt \
     "{\"content\":\"$(printf 'bank transfer\n' | base64)\",\"branch\":\"main\",\"new_branch\":\"feat/transfer\"}" > /dev/null
 factory_api POST /repos/club/app/pulls "$(jq -n --arg body "For club/plan#$(jq .number <<< "$transfer")" \
     '{title: "feat: pay by bank transfer", head: "feat/transfer", base: "main", body: $body}')" > /dev/null
+
+# the bank transfer waits on the bug, which is open; the sign-up form came after the
+# member table, which is done
+blocks() { # <story number> <the number of the story that comes first>
+    factory_api POST "/repos/club/plan/issues/$1/dependencies" \
+        "{\"owner\":\"club\",\"repo\":\"plan\",\"index\":$2}" > /dev/null
+}
+blocks "$(jq .number <<< "$transfer")" 3
+blocks 1 2
 
 UI_URL=http://skali-factory.localhost:$FACTORY_UI_PORT GITEA_URL=$base PERSON_PASSWORD=$password \
     pnpm --dir ui exec playwright test || errors=$((errors + 1))

@@ -32,12 +32,16 @@ http://skali-factory.localhost:3002, on this machine only. You log in there
 through Gitea, which asks you the first time to approve it, and see your
 projects in the sidebar: the organisations you are a member of that have a
 `plan` repo. A project shows its features: each milestone of its plan, with
-how many stories are done, its repos and its last update. Its Stories page
+how many stories are done, its repos and its last update. A feature's page
+shows its number and title, the first paragraph of its text from
+`features/F<n>.md` as what it brings, its stories grouped by station with what
+each is blocked by, and then the rest of the text. A project's Stories page
 shows every story as a list grouped by station, or as a read-only board with
-the five stations as columns: Queued, Building, Review, Testing and Shipped. A
-story is in the station that its board column and its pull requests say, as
-`skali-work` works it out. Both filter by feature, repo and type. The tokens of
-the login stay in the browser tab, and Log out drops them.
+the five stations as columns:
+Queued, Building, Review, Testing and Shipped. A story is in the station that
+its board column and its pull requests say, as `skali-work` works it out. The
+list and the board filter by feature, repo and type. The tokens of the login
+stay in the browser tab, and Log out drops them.
 
 It is a React app in `ui/`, designed as `ui/DESIGN.md` says. `just test` runs
 its Vitest tests, and its Playwright tests in Chromium against a Gitea of
