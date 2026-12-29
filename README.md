@@ -1,16 +1,16 @@
 # skali-factory
 
 The local software factory: a Gitea that holds the repos, features and
-stories, and, later, an interface of our own on top of it. Work happens
-here; GitHub gets `main` when you sync it.
+stories, and an interface of our own on top of it, which is being built.
+Work happens here; GitHub gets `main` when you sync it.
 
 ## Start
 
 ```sh
 just setup         # check and install the tools
-just dev           # start Gitea and its MCP server
+just dev           # start Gitea, its MCP server and the interface
 just admin <name>  # make your login, and let your git in without a password
-just stop          # stop it; the data is kept
+just stop          # stop them; the data is kept
 ```
 
 Gitea is at http://skali-gitea.localhost:3000. Only this machine can reach it, and
@@ -19,6 +19,25 @@ nobody can register an account.
 The data is in the Docker volumes `skali-factory_data` and
 `skali-factory_config`. The key that encrypts stored tokens is in
 `~/.config/skali-factory/env`. A backup has both.
+
+## The interface
+
+`just dev` also serves our own interface at
+http://skali-factory.localhost:3002, on this machine only. For now it is a
+page that says it is not built yet.
+
+It is a small Caddy container that serves the built app and forwards `/api`
+and `/login/oauth` to Gitea, so that both have one address. `just dev` sets
+it all up:
+
+- It builds `ui/` with `just build` when there is no build, or `ui/` changed.
+- It registers the interface in Gitea as a public OAuth2 application, which
+  belongs to the `factory` account, and repairs it when it is not in order.
+- It writes its `client_id` and the scopes to ask for to
+  `~/.config/skali-factory/ui/config.json`, which the app reads. The reason for
+  each scope is in `scripts/gitea.sh`.
+
+`FACTORY_UI_PORT` takes another port than 3002.
 
 ## Your login
 

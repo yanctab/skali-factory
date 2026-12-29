@@ -12,15 +12,15 @@ list:
 setup:
     @scripts/setup.sh
 
-# start Gitea (http://skali-gitea.localhost:3000) and its MCP server on this machine
+# start Gitea (http://skali-gitea.localhost:3000), its MCP server and the interface
 dev:
     @scripts/gitea.sh start
 
-# stop Gitea and its MCP server; the data is kept
+# stop Gitea, its MCP server and the interface; the data is kept
 stop:
     @scripts/gitea.sh stop
 
-# show whether Gitea and its MCP server run, and which versions
+# show whether Gitea, its MCP server and the interface run, and which versions
 status:
     @scripts/gitea.sh status
 
@@ -83,6 +83,10 @@ sync project repo *step:
 [positional-arguments]
 gt *args:
     @scripts/gitea.sh gt "$@"
+
+# build the interface into ui/dist
+build:
+    @scripts/build.sh
 
 # check the scripts and the configuration files
 lint:

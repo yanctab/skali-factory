@@ -1,0 +1,24 @@
+# Serves the built interface and its config.json, and forwards Gitea's API and
+# the OAuth2 token exchange, so that the browser sees one origin. It keeps
+# nothing.
+{
+	admin off
+	auto_https off
+}
+
+:3002 {
+	@gitea path /api/* /login/oauth/*
+	handle @gitea {
+		reverse_proxy gitea:3000
+	}
+	handle /config.json {
+		root * /etc/factory-ui
+		header Cache-Control no-cache
+		file_server
+	}
+	handle {
+		root * /ui/dist
+		try_files {path} /index.html
+		file_server
+	}
+}

@@ -5,6 +5,8 @@
 # outside the repo, so that every worktree uses the same files
 config_dir=${XDG_CONFIG_HOME:-$HOME/.config}/skali-factory
 env_file=$config_dir/env
+# what the interface reads when it starts
+export FACTORY_UI_CONFIG_DIR=$config_dir/ui
 # the account that the Claude sessions use
 agent=agent
 

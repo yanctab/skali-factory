@@ -1,0 +1,90 @@
+/* The roles of DESIGN.md */
+:root {
+  --ground: #0d0e11;
+  --pane: #131418;
+  --border: #24262c;
+  --text: #ecedef;
+  --text-secondary: #c9ccd3;
+  --needs-you: #3fbfb0;
+  --needs-you-text: #5fcfc2;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  gap: 16px;
+  /* one faint glow at the top, behind the pane */
+  background:
+    radial-gradient(70% 260px at 50% 0, rgb(63 191 176 / 5%), transparent) no-repeat,
+    var(--ground);
+  color: var(--text);
+  font:
+    14px/1.5 Geist,
+    system-ui,
+    sans-serif;
+}
+
+header {
+  padding: 0 8px;
+}
+
+.wordmark {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+/* the accent of the á is the wordmark's mark, a short turquoise dash */
+.accented {
+  position: relative;
+}
+
+.accented::after {
+  content: "";
+  position: absolute;
+  top: 0.12em;
+  left: 0.14em;
+  width: 0.42em;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--needs-you);
+  transform: rotate(-28deg);
+}
+
+main {
+  flex: 1;
+  padding: 48px 32px;
+  background: var(--pane);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 24px 60px rgb(0 0 0 / 35%);
+}
+
+h1 {
+  margin: 0 0 8px;
+  font-size: 30px;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+p {
+  margin: 0 0 8px;
+  color: var(--text-secondary);
+}
+
+a {
+  color: var(--needs-you-text);
+}
+
+:focus-visible {
+  outline: 2px solid var(--needs-you);
+  outline-offset: 2px;
+}

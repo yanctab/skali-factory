@@ -64,6 +64,64 @@ elif ! has_gt || [[ "$(gt --version | head -1)" != "gt version $gt_version "* ]]
     hash -r
     has_gt || { echo "gt is not found: add $HOME/.local/bin to your PATH." >&2; missing=1; }
 fi
+# Node and pnpm build the interface. A Node that is new enough is kept; else this
+# version is installed.
+node_version=24.24.0
+pnpm_version=10.34.10
+node_is_new_enough() {
+    command -v npm > /dev/null 2>&1 &&
+        node -e 'const [major, minor] = process.versions.node.split(".").map(Number)
+                 process.exit(major > 22 || (major === 22 && minor >= 12) ? 0 : 1)' 2> /dev/null
+}
+install_node() {
+    local arch checksum work file home=$HOME/.local/lib/node-$node_version tool
+    case "$(uname -s)-$(uname -m)" in
+        Linux-x86_64)
+            arch=x64
+            checksum=e18f625c59096773a08eabc889e41a9b44a265478ca3ad36441b66f8216dde17
+            ;;
+        Linux-aarch64)
+            arch=arm64
+            checksum=1d72b6c0f94bed300f455af7a57c373b1b899cf6768c51176b336a200db5de31
+            ;;
+        *)
+            echo "No Node for this machine here: see https://nodejs.org" >&2
+            return 1
+            ;;
+    esac
+    command -v xz > /dev/null 2>&1 || sudo apt-get install -y xz-utils
+    work=$(mktemp -d)
+    file=node-v$node_version-linux-$arch.tar.xz
+    if curl --proto '=https' -fsSL --max-time 300 -o "$work/$file" \
+        "https://nodejs.org/dist/v$node_version/$file" &&
+        echo "$checksum  $work/$file" | sha256sum --check --quiet; then
+        rm -rf "$home"
+        mkdir -p "$home" "$HOME/.local/bin"
+        tar -xJf "$work/$file" -C "$home" --strip-components 1
+        for tool in node npm npx; do
+            ln -sf "$home/bin/$tool" "$HOME/.local/bin/$tool"
+        done
+        rm -rf "$work"
+        echo "Installed Node $node_version in $home."
+    else
+        rm -rf "$work"
+        echo "Could not download Node $node_version, or its checksum is wrong." >&2
+        return 1
+    fi
+}
+
+if ! node_is_new_enough; then
+    install_node || missing=1
+    hash -r
+    node_is_new_enough || { echo "Node is not found: add $HOME/.local/bin before others in your PATH." >&2; missing=1; }
+fi
+if ! command -v pnpm > /dev/null 2>&1; then
+    # npm checks what it downloads against the registry's checksum
+    npm install --global --prefix "$HOME/.local" "pnpm@$pnpm_version" || missing=1
+    hash -r
+    command -v pnpm > /dev/null 2>&1 || { echo "pnpm is not found: add $HOME/.local/bin to your PATH." >&2; missing=1; }
+fi
+
 if ! docker compose version > /dev/null 2>&1; then
     echo "Docker with Compose is missing: https://docs.docker.com/engine/install/" >&2
     missing=1
