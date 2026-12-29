@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { logIn } from "./log-in";
 
 // the person is also in notes, an organisation with no plan repo

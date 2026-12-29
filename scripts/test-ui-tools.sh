@@ -53,6 +53,14 @@ TS
 expect "a warning of ESLint's fails just lint" "ui eslint" "$(failed)"
 rm ui/src/warns.ts
 
+# a browser test takes its test from e2e/fixtures.ts, which keeps it clear of
+# network changes
+printf 'import { test } from "@playwright/test";\n\ntest("bare", () => {});\n' > ui/e2e/bare.spec.ts
+expect "a browser test that imports test from Playwright itself fails just lint" "ui eslint" "$(failed)"
+printf 'import { test } from "./fixtures";\n\ntest("routed", () => {});\n' > ui/e2e/bare.spec.ts
+expect "a browser test that imports test from the fixtures passes just lint" "" "$(failed)"
+rm ui/e2e/bare.spec.ts
+
 # a line of 92 characters stays as it is with printWidth 100
 long='export const sum = (first: number, second: number, third: number) => first + second + third;'
 printf 'export const answer={value:42}\n' > ui/src/untidy.ts

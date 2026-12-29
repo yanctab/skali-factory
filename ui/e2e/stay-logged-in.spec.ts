@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { logIn, signIn } from "./log-in";
 
 const gitea = process.env.GITEA_URL!;

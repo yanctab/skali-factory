@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { logIn } from "./log-in";
 
 test("shows what Gitea says when it cannot list the projects", async ({ page }) => {
