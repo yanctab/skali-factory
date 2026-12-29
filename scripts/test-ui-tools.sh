@@ -9,8 +9,10 @@ copy=$(mktemp -d)
 trap 'rm -rf "$copy"' EXIT
 git ls-files -z --cached --others --exclude-standard | xargs -0 cp --parents -t "$copy"
 cd "$copy"
-# pnpm freezes the lockfile by itself on GitHub's machines
-unset CI
+# pnpm freezes the lockfile by itself on a CI machine, which it knows by CI and
+# by others, such as GITHUB_ACTIONS on GitHub's. CI=false says that this copy is
+# not one, whatever else is set: the checks below are of a developer's machine.
+export CI=false
 
 said() { # <command...>; prints what it said, whether it failed or not
     "$@" 2>&1 || true
@@ -34,11 +36,16 @@ expect "Node and pnpm have their major version in lib.sh" "22 10" \
 expect "the Node that setup installs has that major" 22 "$(sed -n 's/^node_version=\([0-9]*\)\..*/\1/p' scripts/setup.sh)"
 expect "setup installs pnpm by its major" 1 "$(grep -c '"pnpm@$pnpm_major"' scripts/setup.sh || true)"
 
+saved=$(mktemp -d)
+cp ui/package.json ui/pnpm-lock.yaml "$saved"
 jq '.dependencies.clsx = "^2.1.1"' ui/package.json > package.json.new
 mv package.json.new ui/package.json
 said just lint > /dev/null
 expect "just lint puts a package that was added into the lockfile" yes \
     "$(grep -q '^  clsx@2' ui/pnpm-lock.yaml && echo yes || echo no)"
+# as it was, so that the checks below do not depend on this one
+cp "$saved/package.json" "$saved/pnpm-lock.yaml" ui/
+rm -rf "$saved"
 
 failed() { # prints the names of the checks of just lint that failed
     said just lint | sed -n 's/^FAIL //p'
