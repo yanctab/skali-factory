@@ -1,11 +1,14 @@
 import { useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "react-router";
 import type { Gitea } from "../api/gitea";
 import { Markdown } from "../app/Markdown";
 import { ReadError } from "../app/ReadError";
 import { StatusRing } from "../app/StatusRing";
+import type { Blocker } from "../domain/blockers";
+import { holdsBack } from "../domain/order";
 import { loadStories, stations, type Story } from "../domain/stories";
-import { labelWords, loadStory } from "../domain/story";
+import { labelFilter, labelWords, loadStory, type Label } from "../domain/story";
 import type { Check, StoryPull } from "../domain/pulls";
 import { useStoryPanel } from "./useStoryPanel";
 
@@ -30,7 +33,30 @@ function Stage({ status }: { status: Story["status"] }) {
   );
 }
 
-const chip = "rounded-full border border-border px-3 text-xs leading-6 text-muted";
+// a chip that leads somewhere, and looks like the control that it is
+const chip =
+  "flex min-h-10 max-w-full items-center rounded-full border border-strong px-3.5 py-1 text-xs text-secondary hover:bg-hover";
+
+type LabelChipProps = { label: Label; project: string; giteaAddress: string };
+
+// to the stories with the same label: here when Stories can filter on it, and
+// in Gitea when it cannot
+function LabelChip({ label, project, giteaAddress }: LabelChipProps) {
+  const filter = labelFilter(label.name);
+  return filter ? (
+    <Link to={`/${project}/stories?${filter}`} className={chip}>
+      {labelWords(label.name)}
+    </Link>
+  ) : (
+    // also the stories that are done, which Gitea leaves out by itself
+    <a
+      href={`${giteaAddress}/${project}/plan/issues?state=all&labels=${label.id}`}
+      className={chip}
+    >
+      {labelWords(label.name)}
+    </a>
+  );
+}
 
 const day = (at: string) =>
   new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
@@ -84,8 +110,10 @@ function PullCard({ pull, waits }: { pull: StoryPull; waits: boolean }) {
 
 type Read = Awaited<ReturnType<typeof loadStory>>;
 
+type DetailsProps = { read: Read; status: Story["status"]; holds: (blocker: Blocker) => boolean };
+
 // what Gitea holds about the story, in the order that the developer needs it
-function Details({ read, status }: { read: Read; status: Story["status"] }) {
+function Details({ read, status, holds }: DetailsProps) {
   return (
     <>
       {read.blockers.length > 0 && (
@@ -95,12 +123,12 @@ function Details({ read, status }: { read: Read; status: Story["status"] }) {
               <a
                 href={blocker.url}
                 className={`flex min-h-10 items-center hover:underline ${
-                  blocker.open
+                  holds(blocker)
                     ? "rounded-full border border-strong px-4 text-text hover:bg-hover"
                     : "text-muted"
                 }`}
               >
-                {blocker.open ? "Waits on" : "After"} {blocker.number} {blocker.title}
+                {holds(blocker) ? "Waits on" : "After"} {blocker.number} {blocker.title}
               </a>
             </li>
           ))}
@@ -166,14 +194,16 @@ export function StoryPanel(props: Props) {
 
 type PanelProps = Props & { number: number; onClose: () => void };
 
-function Panel({ gitea, project, number, onClose }: PanelProps) {
+function Panel({ gitea, giteaAddress, project, number, onClose }: PanelProps) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
   // the same as the list reads
   const stories = useQuery({
     queryKey: ["stories", project],
     queryFn: () => loadStories(gitea, project),
   });
   const story = stories.data?.find((story) => story.number === number);
+  const all = new Map(stories.data?.map((story) => [story.number, story]));
   const details = useQuery({
     queryKey: ["story", project, number],
     queryFn: () => loadStory(gitea, project, number),
@@ -185,6 +215,9 @@ function Panel({ gitea, project, number, onClose }: PanelProps) {
   useEffect(() => {
     const from = document.activeElement as HTMLElement | null;
     dialog.current!.showModal();
+    // by itself the dialog takes its first control: the link to Gitea, once
+    // the story has been read
+    closeButton.current!.focus();
     // back to the row that opened it, without moving the page
     return () => from?.focus({ preventScroll: true });
   }, []);
@@ -215,6 +248,7 @@ function Panel({ gitea, project, number, onClose }: PanelProps) {
             </a>
           )}
           <button
+            ref={closeButton}
             type="button"
             aria-label="Close"
             className={`${details.data ? "" : "ml-auto "}flex size-10 cursor-pointer items-center justify-center rounded-lg text-muted hover:bg-hover hover:text-text`}
@@ -233,15 +267,15 @@ function Panel({ gitea, project, number, onClose }: PanelProps) {
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <Stage status={story.status} />
               {story.feature && (
-                <span className={chip}>
+                <Link to={`/${project}/features/${story.feature.id}`} className={chip}>
                   F{story.feature.id} {story.feature.title}
-                </span>
+                </Link>
               )}
               {details.data && details.data.labels.length > 0 && (
                 <ul aria-label="Labels" className="contents">
                   {details.data.labels.map((label) => (
-                    <li key={label} className={chip}>
-                      {labelWords(label)}
+                    <li key={label.id} className="flex max-w-full">
+                      <LabelChip label={label} project={project} giteaAddress={giteaAddress} />
                     </li>
                   ))}
                 </ul>
@@ -261,7 +295,11 @@ function Panel({ gitea, project, number, onClose }: PanelProps) {
           ) : !details.data ? (
             <p className="mt-4 text-secondary">Loading the story.</p>
           ) : (
-            <Details read={details.data} status={story!.status} />
+            <Details
+              read={details.data}
+              status={story!.status}
+              holds={(blocker) => holdsBack(project, blocker, all)}
+            />
           )}
         </div>
       </div>

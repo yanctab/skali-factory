@@ -200,10 +200,20 @@ The five **stations** are the same on every screen:
 - A story that is opened from a list, a board or a feature's page shows in a
   panel on the right, over the list, which stays in sight, dimmed. Close,
   Escape, Back and a press beside the panel return to the same place. The
-  address names the story (`?story=58`).
+  address names the story (`?story=58`). An address that names no story number
+  opens no panel; a number that no story has opens one that says so.
+- Focus is on Close every time the panel opens, never on a link that leaves the
+  interface.
 - Top bar: the ring, "Story 58", Open in Gitea and Close.
 - Title, then chips: the stage, the feature and the labels. Then what blocks
   it, the pull requests, the text and the comments.
+- The feature and label chips are links, with a control's border; the stage is
+  none. The feature's leads to its page. A repo's or a type's leads to Stories
+  filtered on it; any other label's to the stories with it in Gitea, shipped
+  ones too.
+- What blocks it, by the rule of the feature's page and `skali-work`: "Waits
+  on 3 …", marked, while the blocker's work is not merged, and a grey "After
+  3 …" once it is, also while it is in testing.
 - Labels in words, as the lists say them: `repo/web` is "web", `type/story`
   is "Story", `type/bug` "Bug", `type/test` "Test by hand".
 - A pull request: its title, repo and number, its state (Open, Draft, Merged,
