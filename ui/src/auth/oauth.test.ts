@@ -99,6 +99,17 @@ describe("the page that a login started on", () => {
   });
 });
 
+describe("a login that Gitea refuses", () => {
+  it("still knows the page that it started on", async () => {
+    const { auth, gone } = world();
+    await auth.logIn("/club");
+    const state = gone[0].searchParams.get("state");
+    await expect(
+      auth.handleCallback(`${origin}/callback?error=access_denied&state=${state}`),
+    ).rejects.toMatchObject({ page: "/club" });
+  });
+});
+
 describe("logging in by itself", () => {
   it("is done when the tab has no login", () => {
     expect(world().auth.logsInByItself()).toBe(true);

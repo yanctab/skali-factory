@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createGitea } from "../api/gitea";
 import issues from "../test/fixtures/issues.json";
 import milestones from "../test/fixtures/milestones.json";
-import { features, leadOf, loadFeatures } from "./features";
+import { features, leadOf, loadFeature, loadFeatures } from "./features";
 
 const [signUp, invoices] = [1, 2].map((id) =>
   features(milestones, issues).find((feature) => feature.id === id)!,
@@ -27,11 +27,9 @@ describe("a feature", () => {
 });
 
 describe("the features of a project", () => {
-  it("are all its milestones, the last updated first", () => {
-    expect(features([...milestones].reverse(), issues).map((feature) => feature.title)).toEqual([
-      "Members can sign up",
-      "Invoices by email",
-    ]);
+  it("are all its milestones, in the order of their number", () => {
+    const numbered = [10, 2, 9].map((id) => ({ ...milestones[0], id }));
+    expect(features(numbered, []).map((feature) => feature.id)).toEqual([2, 9, 10]);
   });
 
   it("are read from the plan repo, with closed milestones and stories", async () => {
@@ -73,5 +71,70 @@ describe("the text of a feature", () => {
   it("does not take a paragraph in a fenced block of code", () => {
     const text = "```\ncode here\n```\n\nThe real one.\n";
     expect(leadOf(text)).toEqual({ lead: "The real one.", rest: "```\ncode here\n```\n" });
+  });
+});
+
+describe("reading a feature's text", () => {
+  const milestone = { id: 2, title: "Invoices by email" };
+  const file = (text: string) => ({ content: btoa(text) });
+  // a plan in Gitea, which answers 404 for anything that is not there
+  function plan(files: Record<string, unknown>) {
+    const asked: string[] = [];
+    const gitea = createGitea(
+      async (input) => {
+        const path = new URL(String(input), "http://interface.test").pathname;
+        asked.push(path);
+        const answer = files[path.replace("/api/v1/repos/club/plan", "")];
+        if (answer instanceof Response) return answer;
+        return answer === undefined ? new Response("", { status: 404 }) : Response.json(answer);
+      },
+      async () => "token",
+    );
+    return { gitea, asked };
+  }
+  const notFound = (asked: string[], files: Record<string, unknown>) =>
+    asked.filter((path) => files[path.replace("/api/v1/repos/club/plan", "")] === undefined);
+
+  it("is the file of the feature", async () => {
+    const files = {
+      "/milestones/2": milestone,
+      "/contents": [{ name: "features", type: "dir" }],
+      "/contents/features": [{ name: "F2.md", type: "file" }],
+      "/contents/features/F2.md": file("Bills go out by email."),
+    };
+    const { gitea, asked } = plan(files);
+    expect((await loadFeature(gitea, "club", "2"))?.text).toBe("Bills go out by email.");
+    expect(notFound(asked, files)).toEqual([]);
+  });
+
+  it("is nothing, and asks for nothing that is not there, when the file is missing", async () => {
+    const files = {
+      "/milestones/2": milestone,
+      "/contents": [{ name: "features", type: "dir" }],
+      "/contents/features": [{ name: "F1.md", type: "file" }],
+    };
+    const { gitea, asked } = plan(files);
+    expect((await loadFeature(gitea, "club", "2"))?.text).toBeNull();
+    expect(notFound(asked, files)).toEqual([]);
+  });
+
+  it("is nothing, and asks for nothing that is not there, when there is no features folder", async () => {
+    const files = {
+      "/milestones/2": milestone,
+      "/contents": [{ name: "README.md", type: "file" }],
+    };
+    const { gitea, asked } = plan(files);
+    expect((await loadFeature(gitea, "club", "2"))?.text).toBeNull();
+    expect(notFound(asked, files)).toEqual([]);
+  });
+
+  it("says what Gitea says when it cannot read the folder", async () => {
+    const files = {
+      "/milestones/2": milestone,
+      "/contents": [{ name: "features", type: "dir" }],
+      "/contents/features": Response.json({ message: "database is locked" }, { status: 500 }),
+    };
+    const { gitea } = plan(files);
+    await expect(loadFeature(gitea, "club", "2")).rejects.toThrow("database is locked");
   });
 });

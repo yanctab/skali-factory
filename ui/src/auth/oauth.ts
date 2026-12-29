@@ -16,6 +16,16 @@ export class LoggedOut extends Error {
   }
 }
 
+// Gitea refused a login, which started on page
+export class LoginRefused extends Error {
+  constructor(
+    message: string,
+    readonly page?: string,
+  ) {
+    super(message);
+  }
+}
+
 type Dependencies = {
   config: Config;
   origin: string;
@@ -138,7 +148,10 @@ export function createAuth(dependencies: Dependencies) {
       storage.removeItem(loginKey);
       const error = answer.get("error");
       if (error) {
-        throw new Error(`Gitea refused the login: ${answer.get("error_description") ?? error}`);
+        throw new LoginRefused(
+          `Gitea refused the login: ${answer.get("error_description") ?? error}`,
+          login.page,
+        );
       }
       keep(
         await requestTokens({

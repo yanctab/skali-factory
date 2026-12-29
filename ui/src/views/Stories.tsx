@@ -30,7 +30,7 @@ export function Stories({ gitea, giteaAddress }: { gitea: Gitea; giteaAddress: s
   const issues = `${giteaAddress}/${project}/plan/issues`;
   return (
     <Page
-      breadcrumb={[project, "Stories"]}
+      breadcrumb={[{ name: project, to: `/${project}` }, "Stories"]}
       inGitea={issues}
       title="Stories"
       views={[

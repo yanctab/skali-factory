@@ -1,8 +1,11 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 
+// a step of the breadcrumb, with where it leads when it is not this page
+type Step = string | { name: string; to: string };
+
 type Props = {
-  breadcrumb: string[];
+  breadcrumb: Step[];
   // where the same thing is in Gitea
   inGitea: string;
   title: string;
@@ -19,15 +22,21 @@ export function Page({ breadcrumb, inGitea, title, views, children }: Props) {
         <nav aria-label="Breadcrumb">
           <ol className="flex gap-2">
             {breadcrumb.map((step, index) => (
-              <li key={step} className="flex gap-2">
+              <li key={typeof step === "string" ? step : step.name} className="flex gap-2">
                 {index > 0 && (
                   <span aria-hidden="true" className="text-faint">
                     ›
                   </span>
                 )}
-                <span aria-current={index === breadcrumb.length - 1 ? "page" : undefined}>
-                  {step}
-                </span>
+                {typeof step === "string" ? (
+                  <span aria-current={index === breadcrumb.length - 1 ? "page" : undefined}>
+                    {step}
+                  </span>
+                ) : (
+                  <Link to={step.to} className="hover:underline">
+                    {step.name}
+                  </Link>
+                )}
               </li>
             ))}
           </ol>
