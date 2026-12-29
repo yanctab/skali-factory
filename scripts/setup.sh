@@ -20,6 +20,15 @@ if ! command -v just > /dev/null 2>&1; then
         curl --proto '=https' --tlsv1.2 -sSf https://just.systems/install.sh |
             bash -s -- --to "$HOME/.local/bin"
     }
+    hash -r
+fi
+just_version=$(just --version 2> /dev/null) ||
+    { echo "just is not found: add $HOME/.local/bin to your PATH." >&2; exit 1; }
+just_version=${just_version#just }
+# sort -V puts the lower version first
+if [[ "$(printf '%s\n' "$just_version_min" "$just_version" | sort -V | head -n 1)" != "$just_version_min" ]]; then
+    echo "just $just_version is too old: this repo needs $just_version_min or newer. See https://just.systems" >&2
+    exit 1
 fi
 
 # Gitea's CLI, always this version: the skills depend on how it behaves
