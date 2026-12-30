@@ -173,6 +173,7 @@ for _ in {1..51}; do
 done
 
 UI_URL=http://skali-factory.localhost:$FACTORY_UI_PORT GITEA_URL=$base PERSON_PASSWORD=$password \
+    AGENT_TOKEN=$(< "$token_file") \
     pnpm --dir ui exec playwright test || errors=$((errors + 1))
 
 [[ $errors -eq 0 ]]
