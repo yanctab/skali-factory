@@ -5,6 +5,7 @@ import { Page } from "../app/Page";
 import { ProjectTile } from "../app/ProjectList";
 import { ReadError } from "../app/ReadError";
 import { StatusRing } from "../app/StatusRing";
+import { useListKeys } from "../app/useListKeys";
 import { TypeLetter } from "../app/StoryMarks";
 import { kinds, type InboxItem, type Kind } from "../domain/inbox";
 import type { Project } from "../domain/projects";
@@ -55,6 +56,7 @@ function Row({ item, project, index, onDecide }: RowProps) {
   return (
     <li className="flex flex-wrap items-center gap-x-4 border-t border-hairline hover:bg-hover">
       <Link
+        data-row
         to={panel.to(item.story, item.project)}
         state={fromList}
         className="group/item flex min-h-11 min-w-0 flex-1 basis-96 flex-wrap items-center gap-x-3 gap-y-1 px-2 py-2"
@@ -138,6 +140,7 @@ export function Inbox({ gitea, giteaAddress }: { gitea: Gitea; giteaAddress: str
   const [deciding, setDeciding] = useState<Deciding | null>(null);
   const [result, setResult] = useState("");
   const failed = projects.error ? projects : items.error ? items : null;
+  useListKeys();
   return (
     <Page breadcrumb={["skáli"]} inGitea={giteaAddress} title="Needs you">
       <Result text={result} />

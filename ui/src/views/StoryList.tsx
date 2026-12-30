@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { StatusRing } from "../app/StatusRing";
 import { FeatureChip, TypeLetter } from "../app/StoryMarks";
+import { useListKeys } from "../app/useListKeys";
 import { byStation, type Story } from "../domain/stories";
 import { fromList, useStoryPanel } from "./useStoryPanel";
 
@@ -11,6 +12,7 @@ function Row({ story, showFeature }: RowProps) {
   const panel = useStoryPanel();
   return (
     <Link
+      data-row
       to={panel.to(story.number)}
       state={fromList}
       className="group/story flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 px-2 py-2 hover:bg-hover"
@@ -39,6 +41,7 @@ type Props = {
 
 // the stories grouped by station, the most urgent first
 export function StoryList({ stories, showFeature = true, below }: Props) {
+  useListKeys();
   return (
     <div className="mt-6 tabular-nums">
       {byStation(stories).map((group) => (

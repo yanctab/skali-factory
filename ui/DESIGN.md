@@ -303,6 +303,11 @@ The five **stations** are the same on every screen:
 - On the right a preview of the selected item: its stage, one sentence, and
   what Enter will do.
 - At the bottom: ↑ ↓ move, Enter opens or does, Esc closes.
+- So far the menu jumps to a story, a feature or a project: its field says
+  "Jump to a story, feature or project", and with nothing typed it shows the
+  stories in Building, Review and Testing, and the projects. The actions, the
+  preview and Go to are not built. The button at the top of the sidebar opens
+  it too, for a screen with no keyboard.
 
 ## Login
 

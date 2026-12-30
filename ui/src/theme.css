@@ -264,3 +264,36 @@
     background: color-mix(in srgb, var(--ground) 65%, transparent);
   }
 }
+
+/* the command menu, over the page */
+@layer components {
+  .command-menu {
+    width: min(40rem, 100vw - 1.5rem);
+    max-width: none;
+    max-height: min(34rem, 100dvh - 1.5rem);
+    margin: 0.75rem auto auto;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--strong);
+    border-radius: 14px;
+    background: var(--raised);
+    color: var(--text);
+    box-shadow: 0 24px 60px var(--pane-shadow);
+  }
+
+  @media (min-width: 48rem) {
+    .command-menu {
+      margin-top: min(12vh, 8rem);
+    }
+  }
+
+  .command-menu[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .command-menu::backdrop {
+    /* the page stays dimly visible */
+    background: color-mix(in srgb, var(--ground) 65%, transparent);
+  }
+}
