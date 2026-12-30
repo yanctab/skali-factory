@@ -1,12 +1,19 @@
 import { Alert } from "./Alert";
+import { couldNotRefresh } from "./couldNotRefresh";
 
-type Props = { what: string; error: Error; onRetry: () => void };
+type Props = {
+  what: string;
+  error: Error;
+  onRetry: () => void;
+  // when the content that stays under the error was read
+  readAt?: number;
+};
 
-export function ReadError({ what, error, onRetry }: Props) {
+export function ReadError({ what, error, onRetry, readAt }: Props) {
   return (
     <Alert>
       <p>
-        {what} could not be read: {error.message}
+        {readAt ? couldNotRefresh(readAt, error) : `${what} could not be read: ${error.message}`}
       </p>
       <button
         type="button"

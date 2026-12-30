@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router";
 import type { Gitea } from "../api/gitea";
 import { Page } from "../app/Page";
 import { ProjectTile } from "../app/ProjectList";
-import { ReadError } from "../app/ReadError";
+import { ReadView } from "../app/ReadView";
 import { StatusRing } from "../app/StatusRing";
 import { useListKeys } from "../app/useListKeys";
 import { TypeLetter } from "../app/StoryMarks";
@@ -161,44 +161,51 @@ export function Inbox({ gitea, giteaAddress }: { gitea: Gitea; giteaAddress: str
   const [approving, setApproving] = useState<Approval | null>(null);
   const [returning, setReturning] = useState<PullRef | null>(null);
   const [result, setResult] = useState("");
-  const failed = projects.error ? projects : items.error ? items : null;
+  // both have been read, or there is no project and so nothing more to read
+  const read =
+    projects.data && (items.data || projects.data.length === 0)
+      ? { projects: projects.data, items: items.data ?? [] }
+      : undefined;
   useListKeys();
   return (
     <Page breadcrumb={["skáli"]} inGitea={giteaAddress} title="Needs you">
       <Result text={result} />
-      {failed ? (
-        <ReadError
-          what="What needs you"
-          error={failed.error!}
-          onRetry={() => void failed.refetch()}
-        />
-      ) : projects.data?.length === 0 ? (
-        <p className="mt-2 max-w-md text-secondary">
-          You are not in a project yet. just project &lt;name&gt; makes one, in skali-factory.
-        </p>
-      ) : !items.data ? (
-        <p className="mt-2 text-secondary">Loading what needs you.</p>
-      ) : items.data.length === 0 ? (
-        <p className="mt-2 max-w-md text-secondary">Nothing waits on you.</p>
-      ) : (
-        <Items
-          items={items.data}
-          projects={projects.data!}
-          gitea={gitea}
-          onApprove={(next) => {
-            setResult("");
-            setApproving(next);
-          }}
-          onRequestChanges={(next) => {
-            setResult("");
-            setReturning(next);
-          }}
-          onDecide={(next) => {
-            setResult("");
-            setDeciding(next);
-          }}
-        />
-      )}
+      <ReadView
+        data={read}
+        reads={[
+          { what: "What needs you", query: projects },
+          { what: "What needs you", query: items },
+        ]}
+        loading={<p className="mt-2 text-secondary">Loading what needs you.</p>}
+      >
+        {(read) =>
+          read.projects.length === 0 ? (
+            <p className="mt-2 max-w-md text-secondary">
+              You are not in a project yet. just project &lt;name&gt; makes one, in skali-factory.
+            </p>
+          ) : read.items.length === 0 ? (
+            <p className="mt-2 max-w-md text-secondary">Nothing waits on you.</p>
+          ) : (
+            <Items
+              items={read.items}
+              projects={read.projects}
+              gitea={gitea}
+              onApprove={(next) => {
+                setResult("");
+                setApproving(next);
+              }}
+              onRequestChanges={(next) => {
+                setResult("");
+                setReturning(next);
+              }}
+              onDecide={(next) => {
+                setResult("");
+                setDeciding(next);
+              }}
+            />
+          )
+        }
+      </ReadView>
       {deciding && (
         <PassFailDialog
           gitea={gitea}

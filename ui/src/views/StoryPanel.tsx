@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 import type { Gitea } from "../api/gitea";
 import { Markdown } from "../app/Markdown";
-import { ReadError } from "../app/ReadError";
+import { ReadView } from "../app/ReadView";
 import { StatusRing } from "../app/StatusRing";
 import type { Approval, PullRef } from "../domain/approve";
 import type { Blocker } from "../domain/blockers";
@@ -232,12 +232,14 @@ function Panel({ gitea, giteaAddress, project, number, onClose }: PanelProps) {
     // asking for a story that is not there would log an error
     enabled: story !== undefined,
   });
-  const error = stories.error ?? details.error;
+  // the story and what Gitea holds about it, or that there is no such story
+  const read =
+    stories.data && (!story ? { story } : details.data && { story, details: details.data });
   const [verdict, setVerdict] = useState<Verdict | null>(null);
   const [approving, setApproving] = useState<Approval | null>(null);
   const [returning, setReturning] = useState<PullRef | null>(null);
   const [result, setResult] = useState("");
-  // kept here, so that it outlasts a read of the story that fails
+  // kept here, so that it outlasts the form, should the story leave the list
   const [draft, setDraft] = useState("");
 
   useEffect(() => {
@@ -356,50 +358,53 @@ function Panel({ gitea, giteaAddress, project, number, onClose }: PanelProps) {
               onDone={setResult}
             />
           )}
-          {error ? (
-            <ReadError
-              what="The story"
-              error={error}
-              onRetry={() => void (stories.error ? stories.refetch() : details.refetch())}
-            />
-          ) : stories.data && !story ? (
-            <p className="mt-4 text-secondary">
-              There is no story {number} in {project}/plan.
-            </p>
-          ) : !details.data ? (
-            <p className="mt-4 text-secondary">Loading the story.</p>
-          ) : (
-            <Details
-              read={details.data}
-              status={story!.status}
-              holds={(blocker) => waitsOn(project, story!, blocker, all)}
-              where={(blocker) => otherFeatureOf(project, blocker, story!.feature?.id, all)}
-              action={(pull) => (
-                <PullActions
-                  gitea={gitea}
-                  pull={{ project, repo: pull.repo, number: pull.number }}
-                  draft={pull.state === "draft"}
-                  onApprove={(next) => {
-                    setResult("");
-                    setApproving(next);
-                  }}
-                  onRequestChanges={(next) => {
-                    setResult("");
-                    setReturning(next);
-                  }}
+          <ReadView
+            data={read}
+            reads={[
+              { what: "The story", query: stories },
+              { what: "The story", query: details },
+            ]}
+            loading={<p className="mt-4 text-secondary">Loading the story.</p>}
+          >
+            {(read) =>
+              !read.story ? (
+                <p className="mt-4 text-secondary">
+                  There is no story {number} in {project}/plan.
+                </p>
+              ) : (
+                <Details
+                  read={read.details}
+                  status={read.story.status}
+                  holds={(blocker) => waitsOn(project, read.story, blocker, all)}
+                  where={(blocker) => otherFeatureOf(project, blocker, read.story.feature?.id, all)}
+                  action={(pull) => (
+                    <PullActions
+                      gitea={gitea}
+                      pull={{ project, repo: pull.repo, number: pull.number }}
+                      draft={pull.state === "draft"}
+                      onApprove={(next) => {
+                        setResult("");
+                        setApproving(next);
+                      }}
+                      onRequestChanges={(next) => {
+                        setResult("");
+                        setReturning(next);
+                      }}
+                    />
+                  )}
+                  comment={
+                    <CommentForm
+                      gitea={gitea}
+                      project={project}
+                      story={number}
+                      text={draft}
+                      onChange={setDraft}
+                    />
+                  }
                 />
-              )}
-              comment={
-                <CommentForm
-                  gitea={gitea}
-                  project={project}
-                  story={number}
-                  text={draft}
-                  onChange={setDraft}
-                />
-              }
-            />
-          )}
+              )
+            }
+          </ReadView>
         </div>
       </div>
     </dialog>

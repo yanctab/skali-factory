@@ -213,6 +213,21 @@ requests are all drafts is in Building, as for `skali-work feature stories`.
   once a minute, for the count in its title.
 - A refresh says nothing: no spinner, no "updated" note. What is on the page
   stays until the new answer is there.
+- A refresh that fails takes nothing away. The error goes above what was read,
+  in the error look, under the title, and says when that was read: "Could not
+  refresh, showing what was read at 14:02: …", with "Try again". The time is
+  local, in hours and minutes, with the day when it was not today: "read on 29
+  Dec 2026 at 23:59". It goes by itself when a later read succeeds, within one
+  poll. A view has one such box, also when several of its reads failed, with
+  the time of the oldest. In a story's panel it is above the pull requests,
+  under the chips and Pass and Fail.
+- A view that has never read anything shows "The stories could not be read: …"
+  on its own, with no time. So does a part that was never read, above what was.
+- Approve and merge keeps what it last read too, with the same words above the
+  button, in a small box. The button is off, also if the check had passed,
+  until a read succeeds. The box is its description, for a screen reader.
+- An error from the developer's own action is shown where the action is, as
+  under Actions.
 
 ### Story
 

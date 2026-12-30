@@ -3,7 +3,7 @@ import { useParams } from "react-router";
 import type { Gitea } from "../api/gitea";
 import { Markdown } from "../app/Markdown";
 import { Page } from "../app/Page";
-import { ReadError } from "../app/ReadError";
+import { ReadView } from "../app/ReadView";
 import { loadBlockers, type Blocker } from "../domain/blockers";
 import { leadOf, loadFeature, textFile } from "../domain/features";
 import { otherFeatureOf, waitsOn } from "../domain/order";
@@ -71,12 +71,10 @@ type StoriesProps = { project: string; id: number } & ReturnType<typeof useFeatu
 
 // how far the feature has come, in what order, and its stories
 function FeatureStories({ project, id, stories, its, blockers }: StoriesProps) {
-  if (stories.error) {
-    return (
-      <ReadError what="The stories" error={stories.error} onRetry={() => void stories.refetch()} />
-    );
+  // a failed read is said above the page
+  if (!its) {
+    return stories.error ? null : <p className="mt-6 text-secondary">Loading the stories.</p>;
   }
-  if (!its) return <p className="mt-6 text-secondary">Loading the stories.</p>;
   const all = new Map(stories.data!.map((story) => [story.number, story]));
   if (its.length === 0)
     return (
@@ -94,13 +92,6 @@ function FeatureStories({ project, id, stories, its, blockers }: StoriesProps) {
           feature={id}
           stories={stories.data!}
           blockers={blockers.data}
-        />
-      )}
-      {blockers.error && (
-        <ReadError
-          what="What blocks the stories"
-          error={blockers.error}
-          onRetry={() => void blockers.refetch()}
         />
       )}
       <StoryList
@@ -141,55 +132,59 @@ export function FeaturePage({ gitea, giteaAddress }: { gitea: Gitea; giteaAddres
       inGitea={`${plan}/milestone/${n}`}
       title={feature.data ? `F${feature.data.id} ${feature.data.title}` : `Feature F${n}`}
     >
-      {feature.error ? (
-        <ReadError
-          what="The feature"
-          error={feature.error}
-          onRetry={() => void feature.refetch()}
-        />
-      ) : feature.data === undefined ? (
-        <p className="mt-2 text-secondary">Loading the feature.</p>
-      ) : feature.data === null ? (
-        <p className="mt-2 max-w-md text-secondary">
-          There is no feature F{n} in {project}/plan.
-        </p>
-      ) : (
-        // the column about the feature is on the right, and under the rest when narrow
-        <div className="grid gap-x-10 gap-y-8 xl:grid-cols-[minmax(0,1fr)_16rem]">
-          <div className="min-w-0">
-            {lead && (
-              <div className="mt-2 max-w-2xl text-secondary">
-                <Markdown text={lead} from={from} />
-              </div>
-            )}
-            <FeatureStories project={project} id={feature.data.id} {...featureStories} />
-            {/* a text that is only its first paragraph has nothing more to show */}
-            {(rest === null || rest.trim() !== "") && (
-              <section aria-labelledby="text" className="mt-8 border-t border-hairline pt-6">
-                <h2 id="text" className="pb-3 text-base font-semibold">
-                  The text
-                </h2>
-                {rest === null ? (
-                  <p className="max-w-md text-secondary">
-                    There is no {textFile(id!)} in {project}/plan. Write the feature's text in that
-                    file.
-                  </p>
-                ) : (
-                  <FeatureText key={from} text={rest} from={from} />
+      <ReadView
+        data={feature.data}
+        reads={[
+          { what: "The feature", query: feature },
+          { what: "The stories", query: featureStories.stories },
+          { what: "What blocks the stories", query: featureStories.blockers },
+        ]}
+        loading={<p className="mt-2 text-secondary">Loading the feature.</p>}
+      >
+        {(data) =>
+          data === null ? (
+            <p className="mt-2 max-w-md text-secondary">
+              There is no feature F{n} in {project}/plan.
+            </p>
+          ) : (
+            // the column about the feature is on the right, and under the rest when narrow
+            <div className="grid gap-x-10 gap-y-8 xl:grid-cols-[minmax(0,1fr)_16rem]">
+              <div className="min-w-0">
+                {lead && (
+                  <div className="mt-2 max-w-2xl text-secondary">
+                    <Markdown text={lead} from={from} />
+                  </div>
                 )}
-              </section>
-            )}
-          </div>
-          <div className="min-w-0 xl:pt-8">
-            <FeatureSide
-              project={project}
-              giteaAddress={giteaAddress}
-              planned={feature.data.planned}
-              stories={featureStories.its}
-            />
-          </div>
-        </div>
-      )}
+                <FeatureStories project={project} id={data.id} {...featureStories} />
+                {/* a text that is only its first paragraph has nothing more to show */}
+                {(rest === null || rest.trim() !== "") && (
+                  <section aria-labelledby="text" className="mt-8 border-t border-hairline pt-6">
+                    <h2 id="text" className="pb-3 text-base font-semibold">
+                      The text
+                    </h2>
+                    {rest === null ? (
+                      <p className="max-w-md text-secondary">
+                        There is no {textFile(id!)} in {project}/plan. Write the feature's text in
+                        that file.
+                      </p>
+                    ) : (
+                      <FeatureText key={from} text={rest} from={from} />
+                    )}
+                  </section>
+                )}
+              </div>
+              <div className="min-w-0 xl:pt-8">
+                <FeatureSide
+                  project={project}
+                  giteaAddress={giteaAddress}
+                  planned={data.planned}
+                  stories={featureStories.its}
+                />
+              </div>
+            </div>
+          )
+        }
+      </ReadView>
       <StoryPanel gitea={gitea} giteaAddress={giteaAddress} project={project} />
     </Page>
   );
