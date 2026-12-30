@@ -81,7 +81,8 @@ A story opens in a panel over Needs you, the list, the board or the feature's
 page: its text, status, labels, blockers and comments, and its pull requests
 from the project's repos, each with its state and the check that `skali-work
 pr check` wrote on its newest commit. Its chips lead to the feature's page,
-and to the stories with the same label.
+and to the stories with the same label. Under the comments is a box to write one,
+which Gitea keeps under your name.
 
 The tokens of the login stay in the browser tab and are gone with it; Log out
 drops them. It does not end your login in Gitea: the browser keeps a note that

@@ -34,6 +34,10 @@ type TimelineEntry = Parameters<typeof loadPulls>[3][number] & {
   user: { login: string };
 };
 
+export async function postComment(gitea: Gitea, project: string, number: number, body: string) {
+  await gitea.send("POST", `/repos/${project}/plan/issues/${number}/comments`, { body });
+}
+
 // what a story's panel shows beyond what the lists already know
 export async function loadStory(gitea: Gitea, project: string, number: number) {
   const path = `/repos/${project}/plan/issues/${number}`;

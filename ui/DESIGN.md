@@ -245,6 +245,10 @@ The five **stations** are the same on every screen:
   compared with main.
 - A draft's title is shown without Gitea's "WIP:" or "[WIP]": its state says
   "Draft".
+- At the end of the comments, a field "New comment" and the secondary button
+  "Comment". The button is off while the field is empty, and while the comment
+  is sent. A sent comment joins the list and the field is emptied; one that
+  Gitea refuses stays in the field, under "The comment was not sent: …".
 
 ### Stories
 
