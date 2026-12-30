@@ -184,6 +184,12 @@ The five **stations** are the same on every screen:
     `For <project>/plan#N`.
   - Test: the stories in Testing.
   - Sent back: the open stories in _Todo_ with a merged pull request.
+- It reads the open pull requests, and of the closed ones only those that
+  changed in the last 90 days, a merge or a comment included, so that a refresh
+  costs the same with a long history. A story sent back with an older pull
+  request is not under Sent back; it is on Stories as Queued. A story whose
+  card is in _To test_ is under Test however old its pull request is. One whose
+  card was left in _In progress_ after an older merge is not.
 - A row: ring, number, type letter, title, note, project, and Open in Gitea,
   which leads to the pull request or the story. The note is the pull request,
   "Test by hand", "Merged, waits on your test" or "Failed a test", in red.
