@@ -14,6 +14,17 @@ function storyOf(project: string, blocker: Blocker, stories: Map<number, Story>)
   return { repo: `${owner}/${repo}` };
 }
 
+// the feature of a blocker that is in another one than the story, as F1
+export function otherFeatureOf(
+  project: string,
+  blocker: Blocker,
+  feature: number | undefined,
+  stories: Map<number, Story>,
+) {
+  const other = storyOf(project, blocker, stories).story?.feature;
+  return other && other.id !== feature ? `F${other.id}` : null;
+}
+
 // As for `skali-work`, a blocker holds a story back until its work is merged:
 // a story of the plan until it is in testing, an issue elsewhere while it is open
 export function holdsBack(project: string, blocker: Blocker, stories: Map<number, Story>) {

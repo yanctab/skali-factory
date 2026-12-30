@@ -94,6 +94,27 @@ test("a blocker whose work is merged is shown as after it, as for skali-work", a
   await expect(blocker).not.toHaveClass(/rounded-full/);
 });
 
+test("the panel names the feature of a blocker from another feature only", async ({ page }) => {
+  // the manual test waits on a story of another feature, and on one of its own
+  await page.route("**/api/v1/repos/club/plan/issues/4/dependencies*", (route) =>
+    route.fulfill({
+      json: [
+        [1, "Sign-up form"],
+        [3, "Payment is taken twice"],
+      ].map(([number, title]) => ({
+        number,
+        title,
+        html_url: `${process.env.GITEA_URL}/club/plan/issues/${number}`,
+        state: "open",
+      })),
+    }),
+  );
+  await openClub(page, "/club/stories?story=4");
+  await expect(
+    panel(page).getByRole("list", { name: "Blockers" }).getByRole("listitem"),
+  ).toHaveText(["Waits on 1 Sign-up form, in F1", "Waits on 3 Payment is taken twice"]);
+});
+
 test("the panel shows the story's text, status, labels, blockers and comments", async ({
   page,
 }) => {

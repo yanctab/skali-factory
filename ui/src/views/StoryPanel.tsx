@@ -6,7 +6,7 @@ import { Markdown } from "../app/Markdown";
 import { ReadError } from "../app/ReadError";
 import { StatusRing } from "../app/StatusRing";
 import type { Blocker } from "../domain/blockers";
-import { holdsBack } from "../domain/order";
+import { holdsBack, otherFeatureOf } from "../domain/order";
 import { loadStories, stations, type Story } from "../domain/stories";
 import { labelFilter, labelWords, loadStory, type Label } from "../domain/story";
 import type { Check, StoryPull } from "../domain/pulls";
@@ -110,10 +110,16 @@ function PullCard({ pull, waits }: { pull: StoryPull; waits: boolean }) {
 
 type Read = Awaited<ReturnType<typeof loadStory>>;
 
-type DetailsProps = { read: Read; status: Story["status"]; holds: (blocker: Blocker) => boolean };
+type DetailsProps = {
+  read: Read;
+  status: Story["status"];
+  holds: (blocker: Blocker) => boolean;
+  // the feature of a blocker that is not in the story's
+  where: (blocker: Blocker) => string | null;
+};
 
 // what Gitea holds about the story, in the order that the developer needs it
-function Details({ read, status, holds }: DetailsProps) {
+function Details({ read, status, holds, where }: DetailsProps) {
   return (
     <>
       {read.blockers.length > 0 && (
@@ -129,6 +135,7 @@ function Details({ read, status, holds }: DetailsProps) {
                 }`}
               >
                 {holds(blocker) ? "Waits on" : "After"} {blocker.number} {blocker.title}
+                {where(blocker) && `, in ${where(blocker)}`}
               </a>
             </li>
           ))}
@@ -299,6 +306,7 @@ function Panel({ gitea, giteaAddress, project, number, onClose }: PanelProps) {
               read={details.data}
               status={story!.status}
               holds={(blocker) => holdsBack(project, blocker, all)}
+              where={(blocker) => otherFeatureOf(project, blocker, story!.feature?.id, all)}
             />
           )}
         </div>
