@@ -94,6 +94,36 @@ test("a blocker whose work is merged is shown as after it, as for skali-work", a
   await expect(blocker).not.toHaveClass(/rounded-full/);
 });
 
+test("a shipped story's open blocker is shown as after it in the panel, not marked", async ({
+  page,
+}) => {
+  // the member table is shipped, and the bug that its dependency names is still open
+  await page.route("**/api/v1/repos/club/plan/issues/2/dependencies*", (route) =>
+    route.fulfill({
+      json: [
+        {
+          number: 3,
+          title: "Payment is taken twice",
+          html_url: `${process.env.GITEA_URL}/club/plan/issues/3`,
+          state: "open",
+        },
+      ],
+    }),
+  );
+  await openClub(page, "/club/stories?story=2");
+  const blocker = panel(page).getByRole("link", { name: /Payment is taken twice/ });
+  await expect(blocker).toHaveText("After 3 Payment is taken twice, in F3");
+  await expect(blocker).not.toHaveClass(/rounded-full/);
+});
+
+test("the panel marks an open blocker of a story that is not shipped", async ({ page }) => {
+  // the story in Review waits on the bug in Building
+  await openClub(page, "/club/stories?story=5");
+  const blocker = panel(page).getByRole("link", { name: /Payment is taken twice/ });
+  await expect(blocker).toHaveText("Waits on 3 Payment is taken twice");
+  await expect(blocker).toHaveClass(/rounded-full/);
+});
+
 test("the panel names the feature of a blocker from another feature only", async ({ page }) => {
   // the manual test waits on a story of another feature, and on one of its own
   await page.route("**/api/v1/repos/club/plan/issues/4/dependencies*", (route) =>

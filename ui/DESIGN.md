@@ -237,8 +237,9 @@ The five **stations** are the same on every screen:
   ones too.
 - What blocks it, by the rule of the feature's page and `skali-work`: "Waits
   on 3 …", marked, while the blocker's work is not merged, and a grey "After
-  3 …" once it is, also while it is in testing. A blocker of another feature
-  ends in ", in F1".
+  3 …" once it is, also while it is in testing. A shipped story waits on
+  nothing: all its blockers are "After". A blocker of another feature ends in
+  ", in F1".
 - Labels in words, as the lists say them: `repo/web` is "web", `type/story`
   is "Story", `type/bug` "Bug", `type/test` "Test by hand".
 - A pull request: its title, repo and number, its state (Open, Draft, Merged,
