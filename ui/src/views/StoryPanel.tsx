@@ -5,15 +5,17 @@ import type { Gitea } from "../api/gitea";
 import { Markdown } from "../app/Markdown";
 import { ReadError } from "../app/ReadError";
 import { StatusRing } from "../app/StatusRing";
-import type { Approval } from "../domain/approve";
+import type { Approval, PullRef } from "../domain/approve";
 import type { Blocker } from "../domain/blockers";
 import { otherFeatureOf, waitsOn } from "../domain/order";
 import { loadStories, stations, type Story } from "../domain/stories";
 import { labelFilter, labelWords, loadStory, type Label } from "../domain/story";
 import type { Check, StoryPull } from "../domain/pulls";
-import { ApproveButton, ApproveDialog } from "./Approve";
+import { ApproveDialog } from "./Approve";
 import { CommentForm } from "./CommentForm";
 import { PassFailDialog, Result, VerdictButtons, type Verdict } from "./PassFail";
+import { PullActions } from "./PullActions";
+import { RequestChangesDialog } from "./RequestChanges";
 import { useStoryPanel } from "./useStoryPanel";
 
 type Props = { gitea: Gitea; giteaAddress: string; project: string };
@@ -233,6 +235,7 @@ function Panel({ gitea, giteaAddress, project, number, onClose }: PanelProps) {
   const error = stories.error ?? details.error;
   const [verdict, setVerdict] = useState<Verdict | null>(null);
   const [approving, setApproving] = useState<Approval | null>(null);
+  const [returning, setReturning] = useState<PullRef | null>(null);
   const [result, setResult] = useState("");
   // kept here, so that it outlasts a read of the story that fails
   const [draft, setDraft] = useState("");
@@ -345,6 +348,14 @@ function Panel({ gitea, giteaAddress, project, number, onClose }: PanelProps) {
               onDone={setResult}
             />
           )}
+          {returning && (
+            <RequestChangesDialog
+              gitea={gitea}
+              pull={returning}
+              onClose={() => setReturning(null)}
+              onDone={setResult}
+            />
+          )}
           {error ? (
             <ReadError
               what="The story"
@@ -364,12 +375,17 @@ function Panel({ gitea, giteaAddress, project, number, onClose }: PanelProps) {
               holds={(blocker) => waitsOn(project, story!, blocker, all)}
               where={(blocker) => otherFeatureOf(project, blocker, story!.feature?.id, all)}
               action={(pull) => (
-                <ApproveButton
+                <PullActions
                   gitea={gitea}
                   pull={{ project, repo: pull.repo, number: pull.number }}
+                  draft={pull.state === "draft"}
                   onApprove={(next) => {
                     setResult("");
                     setApproving(next);
+                  }}
+                  onRequestChanges={(next) => {
+                    setResult("");
+                    setReturning(next);
                   }}
                 />
               )}

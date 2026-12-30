@@ -3,6 +3,7 @@
 
 import type { Gitea } from "../api/gitea";
 import { checkOf, shownTitle, type Check, type CommitStatus } from "./pulls";
+import { runSteps, type StepResult } from "./steps";
 import { loadBoard } from "./stories";
 
 // which pull request: a repo's owner is its project
@@ -94,15 +95,6 @@ export async function loadApproval(gitea: Gitea, ref: PullRef) {
 
 export type Approval = Awaited<ReturnType<typeof loadApproval>>;
 
-// what became of a step; the error is what Gitea said
-export type StepResult = {
-  step: string;
-  status: "done" | "failed" | "not done";
-  error?: string;
-  // the story whose card the step moves
-  story?: number;
-};
-
 // the stories that the pull request is for, by its lines "For <project>/plan#N"
 function storiesOf(project: string, body: string) {
   const line = new RegExp(`^For ${project}/plan#([1-9]\\d*)\r?$`, "gm");
@@ -162,20 +154,5 @@ export async function approve(
         run: () => moveToTest(gitea, project, id),
       })),
   ];
-  const results: StepResult[] = [];
-  let failed = false;
-  for (const { run, ...named } of steps) {
-    if (failed) {
-      results.push({ ...named, status: "not done" });
-      continue;
-    }
-    try {
-      await run();
-      results.push({ ...named, status: "done" });
-    } catch (error) {
-      failed = true;
-      results.push({ ...named, status: "failed", error: (error as Error).message });
-    }
-  }
-  return results;
+  return runSteps(steps);
 }

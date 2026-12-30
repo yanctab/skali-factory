@@ -138,6 +138,59 @@ test("the story panel offers it on the open and draft pull requests only", async
   ).toHaveAccessibleDescription("It is a draft");
 });
 
+test("Request changes is offered next to Approve, on open pull requests", async ({ page }) => {
+  await logIn(page);
+  const rows = group(page, "Approve").getByRole("listitem");
+  await expect(rows.getByRole("button", { name: /^Request changes: / })).toHaveCount(2);
+  await page.goto("/club/stories?story=5");
+  const list = page.getByRole("dialog").getByRole("list", { name: "Pull requests" });
+  // not on the draft, which the agent has already
+  await expect(list.getByRole("button", { name: /^Request changes: / })).toHaveCount(2);
+  await expect(list.getByRole("button", { name: "Request changes: web 2" })).toHaveCount(0);
+});
+
+test("Request changes cannot be sent without a comment", async ({ page }) => {
+  await logIn(page);
+  await group(page, "Approve").getByRole("button", { name: "Request changes: app 1" }).click();
+  const dialog = page.getByRole("dialog", { name: "Request changes on app 1" });
+  const send = dialog.getByRole("button", { name: "Send and set back to draft" });
+  const comment = dialog.getByLabel("What should the agent change?");
+  await expect(comment).toBeFocused();
+  await expect(send).toBeDisabled();
+  await comment.fill("  \n ");
+  await expect(send).toBeDisabled();
+  await comment.fill("Show the year too.");
+  await expect(send).toBeEnabled();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toBeHidden();
+});
+
+test("Request changes reviews it and makes it a draft again", async ({ page, request }) => {
+  const made = await inReview(request, "Date the diplomas", "success");
+  await logIn(page);
+  const waiting = row(page, "Approve", "Date the diplomas");
+  await waiting.getByRole("button", { name: `Request changes: app ${made.pull}` }).click();
+  const dialog = page.getByRole("dialog", { name: `Request changes on app ${made.pull}` });
+  await dialog.getByLabel("What should the agent change?").fill("Show the year too.");
+  await dialog.getByRole("button", { name: "Send and set back to draft" }).click();
+
+  await expect(dialog).toBeHidden();
+  await expect(main(page).getByRole("status")).toHaveText(
+    `Changes requested: app ${made.pull} is back to draft.`,
+  );
+  await expect(waiting).toHaveCount(0);
+  await page.goto(`/?story=${made.story}&project=demo`);
+  const pulls = page.getByRole("dialog").getByRole("list", { name: "Pull requests" });
+  await expect(pulls.getByText("Draft", { exact: true })).toBeVisible();
+  await expect(pulls.getByRole("button", { name: /^Request changes: / })).toHaveCount(0);
+
+  const path = `/repos/demo/app/pulls/${made.pull}`;
+  const read = await call<{ title: string; draft: boolean }>(request, "GET", path);
+  expect(read).toMatchObject({ title: "WIP: feat: date the diplomas", draft: true });
+  const reviews = await call<{ state: string; body: string }[]>(request, "GET", `${path}/reviews`);
+  expect(reviews).toMatchObject([{ state: "REQUEST_CHANGES", body: "Show the year too." }]);
+});
+
 test("Approve merges it, removes the branch and hands the story to testing", async ({
   page,
   request,
@@ -223,4 +276,29 @@ test("a step that fails is named, with the ones that were done", async ({ page, 
   await expect(dialog).toBeHidden();
   // the panel behind it shows what was done
   await expect(panel.getByRole("list", { name: "Pull requests" })).toContainText("Merged");
+});
+
+test("a failure to set it back to draft is shown with what was done", async ({ page, request }) => {
+  const made = await inReview(request, "Seal the diplomas", "success");
+  // Gitea refuses to change the title
+  await page.route("**/api/v1/repos/demo/app/pulls/*", (route) =>
+    route.request().method() === "PATCH"
+      ? route.fulfill({ status: 500, json: { message: "the title is locked" } })
+      : route.fallback(),
+  );
+  await logIn(page);
+  await page.goto(`/?story=${made.story}&project=demo`);
+  const panel = page.getByRole("dialog", { name: "Seal the diplomas" });
+  await panel.getByRole("button", { name: `Request changes: app ${made.pull}` }).click();
+  const dialog = page.getByRole("dialog", { name: `Request changes on app ${made.pull}` });
+  await dialog.getByLabel("What should the agent change?").fill("Use the blue seal.");
+  await dialog.getByRole("button", { name: "Send and set back to draft" }).click();
+
+  await expect(dialog.getByRole("listitem")).toHaveText([
+    "Done: Send the review that requests changes",
+    "Failed: Set the pull request back to draft. the title is locked",
+  ]);
+  await expect(dialog.getByRole("button", { name: "Send and set back to draft" })).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(dialog).toBeHidden();
 });

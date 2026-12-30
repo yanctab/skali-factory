@@ -1,9 +1,9 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Gitea } from "../api/gitea";
-import { Alert } from "../app/Alert";
 import { StatusRing } from "../app/StatusRing";
 import { approve, loadApproval, type Approval, type PullRef } from "../domain/approve";
+import { ActionDialog } from "./ActionDialog";
 
 const button = "h-10 rounded-lg border px-4 font-semibold";
 const primary = `${button} cursor-pointer border-needs-you-button bg-needs-you-button text-on-needs-you disabled:cursor-default disabled:opacity-50`;
@@ -64,17 +64,9 @@ type DialogProps = {
   onDone: (result: string) => void;
 };
 
-const marks = {
-  done: { word: "Done", colour: "text-shipped" },
-  failed: { word: "Failed", colour: "text-wrong" },
-  "not done": { word: "Not done", colour: "text-muted" },
-};
-
-// Asks for the commit message, then does it. When a step fails, it stays to say
-// how far it got.
+// asks for the commit message, then does it
 export function ApproveDialog({ gitea, approval, onClose, onDone }: DialogProps) {
   const { repo, number, title } = approval;
-  const dialog = useRef<HTMLDialogElement>(null);
   const [message, setMessage] = useState(approval.summary);
   const queries = useQueryClient();
   const merge = useMutation({
@@ -90,102 +82,42 @@ export function ApproveDialog({ gitea, approval, onClose, onDone }: DialogProps)
       onClose();
     },
   });
-  const failed = merge.data?.some((step) => step.status !== "done");
-
-  useEffect(() => {
-    const from = document.activeElement as HTMLElement | null;
-    dialog.current!.showModal();
-    return () => from?.focus({ preventScroll: true });
-  }, []);
 
   return (
-    <dialog
-      ref={dialog}
-      aria-labelledby="approve-title"
-      className="verdict-dialog"
-      // Escape, which is this dialog's own and not that of a panel under it
-      onCancel={(event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        if (!merge.isPending) onClose();
-      }}
+    <ActionDialog
+      title={`Approve and merge ${repo} ${number}`}
+      // the commit that main gets
+      subtitle={`${title} (#${number})`}
+      action="Approve and merge"
+      working="Merging"
+      ready
+      busy={merge.isPending}
+      steps={merge.data}
+      error={merge.error}
+      ctrlEnter
+      onSubmit={() => merge.mutate()}
+      onClose={onClose}
     >
-      <form
-        className="p-5"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (!merge.isPending && !merge.data) merge.mutate();
-        }}
-        // Ctrl Enter, also while writing the message
-        onKeyDown={(event) => {
-          if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey)) return;
-          event.preventDefault();
-          event.currentTarget.requestSubmit();
-        }}
-      >
-        <h2 id="approve-title" className="text-base font-semibold">
-          Approve and merge {repo} {number}
-        </h2>
-        {/* the commit that main gets */}
-        <p className="mt-1 break-words text-secondary">
-          {title} (#{number})
-        </p>
-        {failed ? (
-          <ul className="mt-4 flex flex-col gap-2 break-words">
-            {merge.data!.map(({ step, status, error }) => (
-              <li key={step}>
-                <span className={`font-semibold ${marks[status].colour}`}>
-                  {marks[status].word}:
-                </span>{" "}
-                {step}
-                {error && `. ${error}`}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <>
-            {/* where the story goes on the line */}
-            <p className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-              <StatusRing status="review" />
-              <span className="text-needs-you-text">Review</span>
-              <span className="text-muted">to</span>
-              <StatusRing status="to-test" />
-              <span className="text-testing">Testing</span>
-              <span className="text-muted">and still open</span>
-            </p>
-            <label htmlFor="commit-message" className="mt-4 block pb-1 text-xs text-muted">
-              Commit message
-            </label>
-            <textarea
-              id="commit-message"
-              rows={6}
-              value={message}
-              readOnly={merge.isPending}
-              onChange={(event) => setMessage(event.target.value)}
-              className="block w-full resize-y rounded-lg border border-strong bg-ground px-3 py-2 text-text"
-            />
-          </>
-        )}
-        {merge.error && <Alert>Nothing was changed: {merge.error.message}</Alert>}
-        <div className="mt-4 flex flex-wrap justify-end gap-2">
-          <button
-            // the button that had the focus is gone when a step failed
-            key={failed ? "close" : "cancel"}
-            autoFocus={failed}
-            type="button"
-            className="h-10 cursor-pointer rounded-lg px-4 text-muted hover:bg-hover hover:text-text"
-            disabled={merge.isPending}
-            onClick={onClose}
-          >
-            {failed ? "Close" : "Cancel"}
-          </button>
-          {!failed && (
-            <button type="submit" className={primary} disabled={merge.isPending}>
-              {merge.isPending ? "Merging" : "Approve and merge"}
-            </button>
-          )}
-        </div>
-      </form>
-    </dialog>
+      {/* where the story goes on the line */}
+      <p className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+        <StatusRing status="review" />
+        <span className="text-needs-you-text">Review</span>
+        <span className="text-muted">to</span>
+        <StatusRing status="to-test" />
+        <span className="text-testing">Testing</span>
+        <span className="text-muted">and still open</span>
+      </p>
+      <label htmlFor="commit-message" className="mt-4 block pb-1 text-xs text-muted">
+        Commit message
+      </label>
+      <textarea
+        id="commit-message"
+        rows={6}
+        value={message}
+        readOnly={merge.isPending}
+        onChange={(event) => setMessage(event.target.value)}
+        className="block w-full resize-y rounded-lg border border-strong bg-ground px-3 py-2 text-text"
+      />
+    </ActionDialog>
   );
 }
