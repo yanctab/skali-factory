@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router";
 import type { Gitea } from "../api/gitea";
 import { day } from "../app/day";
 import { Page } from "../app/Page";
-import { ReadError } from "../app/ReadError";
+import { ReadView } from "../app/ReadView";
 import { useListKeys } from "../app/useListKeys";
 import { loadFeatures, type Feature } from "../domain/features";
 
@@ -77,35 +77,35 @@ export function Features({ gitea, giteaAddress }: { gitea: Gitea; giteaAddress: 
       inGitea={`${giteaAddress}/${project}/plan/milestones`}
       title="Features"
     >
-      {features.error ? (
-        <ReadError
-          what="The features"
-          error={features.error}
-          onRetry={() => void features.refetch()}
-        />
-      ) : !features.data ? (
-        <p className="mt-2 text-secondary">Loading the features.</p>
-      ) : features.data.length === 0 ? (
-        <p className="mt-2 max-w-md text-secondary">
-          No features yet. A feature is a milestone in {project}/plan.
-        </p>
-      ) : (
-        <ul
-          aria-label="Features"
-          className="mt-6 tabular-nums divide-y divide-hairline border-y border-hairline"
-        >
-          {features.data.map((feature) => (
-            <li key={feature.id}>
-              <Row
-                feature={feature}
-                to={`/${project}/features/${feature.id}`}
-                // Gitea's API gives no address for a milestone
-                inGitea={`${giteaAddress}/${project}/plan/milestone/${feature.id}`}
-              />
-            </li>
-          ))}
-        </ul>
-      )}
+      <ReadView
+        data={features.data}
+        reads={[{ what: "The features", query: features }]}
+        loading={<p className="mt-2 text-secondary">Loading the features.</p>}
+      >
+        {(all) =>
+          all.length === 0 ? (
+            <p className="mt-2 max-w-md text-secondary">
+              No features yet. A feature is a milestone in {project}/plan.
+            </p>
+          ) : (
+            <ul
+              aria-label="Features"
+              className="mt-6 tabular-nums divide-y divide-hairline border-y border-hairline"
+            >
+              {all.map((feature) => (
+                <li key={feature.id}>
+                  <Row
+                    feature={feature}
+                    to={`/${project}/features/${feature.id}`}
+                    // Gitea's API gives no address for a milestone
+                    inGitea={`${giteaAddress}/${project}/plan/milestone/${feature.id}`}
+                  />
+                </li>
+              ))}
+            </ul>
+          )
+        }
+      </ReadView>
     </Page>
   );
 }

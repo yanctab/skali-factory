@@ -1,6 +1,8 @@
 import { useId, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Gitea } from "../api/gitea";
+import { Alert } from "../app/Alert";
+import { couldNotRefresh } from "../app/couldNotRefresh";
 import { StatusRing } from "../app/StatusRing";
 import { approve, loadApproval, type Approval, type PullRef } from "../domain/approve";
 import { ActionDialog } from "./ActionDialog";
@@ -21,6 +23,7 @@ type ButtonProps = {
 export function ApproveButton({ gitea, pull, onApprove }: ButtonProps) {
   const { project, repo, number } = pull;
   const reason = useId();
+  const unread = useId();
   // a row that arrives in a hidden tab waits with its check until it is seen
   const visible = useTabVisible();
   const approval = useQuery({
@@ -29,23 +32,28 @@ export function ApproveButton({ gitea, pull, onApprove }: ButtonProps) {
     enabled: visible,
   });
   const verdict = approval.data?.verdict;
-  const why = approval.error
-    ? `The check could not be read: ${approval.error.message}`
-    : !verdict
-      ? "Reading the check"
-      : verdict.ok
-        ? null
-        : verdict.reason;
+  const { error } = approval;
+  const unreadWhy = error ? `The check could not be read: ${error.message}` : "Reading the check";
+  const why = !verdict ? unreadWhy : verdict.ok ? null : verdict.reason;
+  // what was read stays when a later read fails, but it may no longer be so
+  const stale = verdict && error ? couldNotRefresh(approval.dataUpdatedAt, error) : null;
+  const on = !stale && why === null;
+  const described = [stale && unread, why && reason].filter(Boolean).join(" ");
   return (
     // the reason under the button, so that the buttons of a list stay in line
     <div className="flex flex-col items-end gap-1">
+      {stale && (
+        <div id={unread}>
+          <Alert small>{stale}</Alert>
+        </div>
+      )}
       <button
         type="button"
         // said to who cannot see which pull request the button belongs to
         aria-label={`Approve and merge: ${repo} ${number}`}
-        aria-describedby={why ? reason : undefined}
-        disabled={why !== null}
-        className={why === null ? primary : off}
+        aria-describedby={described || undefined}
+        disabled={!on}
+        className={on ? primary : off}
         onClick={() => onApprove(approval.data!)}
       >
         Approve and merge
