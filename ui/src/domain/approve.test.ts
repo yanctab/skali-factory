@@ -228,10 +228,12 @@ describe("the commit message that is offered", () => {
     "| a | table |",
     "```\ncode\n```",
     "> a quote",
-  ])("is the text of the pull request before %j", async (rest) => {
+  ])("starts with the text of the pull request before %j", async (rest) => {
     const body = `${summary}\n\n${rest}\n\n## Choices to look at\n\nFor club/plan#4`;
     const { gitea } = approving({ body: body.replaceAll("\n", "\r\n") });
-    await expect(loadApproval(gitea, ref)).resolves.toMatchObject({ summary });
+    await expect(loadApproval(gitea, ref)).resolves.toMatchObject({
+      summary: `${summary}\n\nFor club/plan#4`,
+    });
   });
 
   it("is all of a text that is only paragraphs", async () => {
@@ -239,5 +241,62 @@ describe("the commit message that is offered", () => {
     await expect(loadApproval(gitea, ref)).resolves.toMatchObject({
       summary: "#4 is why.\n\nFor club/plan#4",
     });
+  });
+
+  it.each([
+    ["Pays.\n- a list\nFor club/plan#4", "Pays.\n\nFor club/plan#4"],
+    ["Pays.\nFor club/plan#4", "Pays.\n\nFor club/plan#4"],
+    ["For club/plan#4\n\nPays.\n\n- a list", "Pays.\n\nFor club/plan#4"],
+    [
+      "Pays.\n\n- a list\n\nFor club/plan#4\nFor club/plan#5",
+      "Pays.\n\nFor club/plan#4\nFor club/plan#5",
+    ],
+    ["- a list\n\nFor club/plan#4", "For club/plan#4"],
+  ])("ends with the line for its story, after a blank line: %j", async (body, summary) => {
+    const { gitea } = approving({ body });
+    await expect(loadApproval(gitea, ref)).resolves.toMatchObject({ summary });
+  });
+
+  it.each([
+    [
+      "## Summary\n\nPays by bank,\nevery night.\n\nMore.\n\nFor club/plan#4",
+      "Pays by bank,\nevery night.",
+    ],
+    ["## Summary\r\nPays.\r\n- a list\r\nFor club/plan#4", "Pays."],
+    [
+      "# Title\n\n## Summary\n\n- a list\n  that goes on\n\n  and on\n\n## Why\n\nPays.\n\nFor club/plan#4",
+      "Pays.",
+    ],
+    ["## Summary\n\n```\ncode\n\nmore code\n```\n\nPays.\n\nFor club/plan#4", "Pays."],
+    ["<!-- say what\n\nit does -->\n## Summary\n\nPays.\n\nFor club/plan#4", "Pays."],
+  ])("is the first paragraph of %j, which does not open with one", async (body, paragraph) => {
+    const { gitea } = approving({ body });
+    await expect(loadApproval(gitea, ref)).resolves.toMatchObject({
+      summary: `${paragraph}\n\nFor club/plan#4`,
+    });
+  });
+  // the dialog then has an empty field to write in
+  it.each(["", "## Summary", "- a list\n\n![shot](shot.png)"])(
+    "is empty for %j, which has no paragraph and no line for a story",
+    async (body) => {
+      const { gitea } = approving({ body });
+      await expect(loadApproval(gitea, ref)).resolves.toMatchObject({ summary: "" });
+    },
+  );
+  const generated = "🤖 Generated with [Claude Code](https://claude.com/claude-code)";
+  const designed = "Frontend designed with the frontend-design skill.";
+
+  it.each([
+    `## Summary\n\n- a list\n\n${generated}\n\nFor club/plan#4`,
+    `## Summary\n\n${designed}\n\nFor club/plan#4\n\nGenerated with Claude Code`,
+    `For club/plan#4\n\n${designed}\n${generated}`,
+  ])("is only the line for the story when %j has nothing else but footers", async (body) => {
+    const { gitea } = approving({ body });
+    await expect(loadApproval(gitea, ref)).resolves.toMatchObject({ summary: "For club/plan#4" });
+  });
+
+  it("is a paragraph after a footer, not the footer", async () => {
+    const { gitea } = approving({ body: `## Summary\n\n${designed}\nPays.\n${generated}` });
+    await expect(loadApproval(gitea, ref)).resolves.toMatchObject({ summary: "Pays." });
   });
 });

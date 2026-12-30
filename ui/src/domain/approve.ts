@@ -45,14 +45,55 @@ const repoPath = ({ project, repo }: PullRef) => `/repos/${project}/${repo}`;
 // image, a table, code, a quote or HTML
 const notProse = /^\s*(#{1,6}\s|[-*+]\s|\d+[.)]\s|\[?!\[|\||```|~~~|>|<)/;
 
-// the paragraphs that a pull request's text opens with
-function openingSummary(body: string) {
-  const lines = body.split(/\r?\n/);
+// the lines "For <project>/plan#N", which tie a pull request to its stories
+const storyLine = (project: string) => new RegExp(`^For ${project}/plan#([1-9]\\d*)$`);
+
+// comments, such as a template's, which nobody sees in Gitea
+const comments = /^[ \t]*<!--[\s\S]*?-->/gm;
+
+const fence = /^\s*(```|~~~)/;
+
+// lines that tools add to a text, which say nothing about the change
+const footers = [
+  /^(🤖 )?Generated with \[?Claude Code/,
+  /^Frontend designed with the frontend-design skill/,
+];
+const isFooter = (line: string) => footers.some((footer) => footer.test(line));
+
+// The first paragraph of a text that does not open with one. A line that goes on
+// from a list or a quote, or is inside code, does not start a paragraph. Stories'
+// lines and footers are not part of one.
+function firstParagraph(lines: string[], isStoryLine: (line: string) => boolean) {
+  const isAside = (line: string) => isStoryLine(line) || isFooter(line);
+  const paragraph: string[] = [];
+  let code = false;
+  let apart = true;
+  for (const line of lines) {
+    const ends = !line.trim() || notProse.test(line) || isAside(line);
+    if (paragraph.length) {
+      if (ends) break;
+      paragraph.push(line);
+      continue;
+    }
+    if (fence.test(line)) code = !code;
+    else if (!code && apart && !ends && !/^\s/.test(line)) paragraph.push(line);
+    apart = !line.trim() || /^#{1,6}\s/.test(line) || isAside(line) || (fence.test(line) && !code);
+  }
+  return paragraph.join("\n").trim();
+}
+
+// The message that is offered: the paragraphs that the pull request's text opens
+// with, or else its first one, and then its stories' lines, wherever they are.
+function offeredMessage(project: string, body: string) {
+  const isStoryLine = (line: string) => storyLine(project).test(line);
+  const lines = body.replace(comments, "").split(/\r?\n/);
   const end = lines.findIndex((line) => notProse.test(line));
-  return lines
-    .slice(0, end < 0 ? lines.length : end)
-    .join("\n")
-    .trim();
+  const opening = lines.slice(0, end < 0 ? lines.length : end).filter((line) => !isStoryLine(line));
+  // an opening of footers only says nothing either
+  const summary = opening.every((line) => !line.trim() || isFooter(line))
+    ? firstParagraph(lines, isStoryLine)
+    : opening.join("\n").trim();
+  return [summary, lines.filter(isStoryLine).join("\n")].filter(Boolean).join("\n\n");
 }
 
 // whether an earlier commit of the pull request was checked, when its newest was not
@@ -87,7 +128,7 @@ export async function loadApproval(gitea: Gitea, ref: PullRef) {
     title: shownTitle(pull.title, pull.draft),
     body: pull.body,
     // what main's commit says about it, unless the developer changes it
-    summary: openingSummary(pull.body),
+    summary: offeredMessage(ref.project, pull.body),
     head: pull.head.sha,
     verdict: canApprove({ ...pull, mergeable: pull.mergeable && !conflicts }, check),
   };
@@ -95,10 +136,10 @@ export async function loadApproval(gitea: Gitea, ref: PullRef) {
 
 export type Approval = Awaited<ReturnType<typeof loadApproval>>;
 
-// the stories that the pull request is for, by its lines "For <project>/plan#N"
+// the stories that the pull request is for
 function storiesOf(project: string, body: string) {
-  const line = new RegExp(`^For ${project}/plan#([1-9]\\d*)\r?$`, "gm");
-  return [...new Set([...body.matchAll(line)].map((match) => Number(match[1])))];
+  const matches = body.split(/\r?\n/).map((line) => line.match(storyLine(project)));
+  return [...new Set(matches.flatMap((match) => (match ? [Number(match[1])] : [])))];
 }
 
 async function moveToTest(gitea: Gitea, project: string, issue: number) {
