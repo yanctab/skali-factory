@@ -5,11 +5,13 @@ import type { Gitea } from "../api/gitea";
 import { Markdown } from "../app/Markdown";
 import { ReadError } from "../app/ReadError";
 import { StatusRing } from "../app/StatusRing";
+import type { Approval } from "../domain/approve";
 import type { Blocker } from "../domain/blockers";
 import { holdsBack, otherFeatureOf } from "../domain/order";
 import { loadStories, stations, type Story } from "../domain/stories";
 import { labelFilter, labelWords, loadStory, type Label } from "../domain/story";
 import type { Check, StoryPull } from "../domain/pulls";
+import { ApproveButton, ApproveDialog } from "./Approve";
 import { CommentForm } from "./CommentForm";
 import { PassFailDialog, Result, VerdictButtons, type Verdict } from "./PassFail";
 import { useStoryPanel } from "./useStoryPanel";
@@ -84,7 +86,9 @@ const checks: Record<Check, { words: string; colour: string; mark: string }> = {
   },
 };
 
-function PullCard({ pull, waits }: { pull: StoryPull; waits: boolean }) {
+type PullCardProps = { pull: StoryPull; waits: boolean; action: ReactNode };
+
+function PullCard({ pull, waits, action }: PullCardProps) {
   const check = checks[pull.check];
   return (
     // turquoise while it waits on the developer
@@ -106,6 +110,7 @@ function PullCard({ pull, waits }: { pull: StoryPull; waits: boolean }) {
           {check.words}
         </span>
       </p>
+      {action && <div className="mt-3">{action}</div>}
     </li>
   );
 }
@@ -118,12 +123,14 @@ type DetailsProps = {
   holds: (blocker: Blocker) => boolean;
   // the feature of a blocker that is not in the story's
   where: (blocker: Blocker) => string | null;
+  // what can be done with an open pull request
+  action: (pull: StoryPull) => ReactNode;
   // the box to write a comment in, at the end
   comment: ReactNode;
 };
 
 // what Gitea holds about the story, in the order that the developer needs it
-function Details({ read, status, holds, where, comment }: DetailsProps) {
+function Details({ read, status, holds, where, action, comment }: DetailsProps) {
   return (
     <>
       {read.blockers.length > 0 && (
@@ -158,6 +165,7 @@ function Details({ read, status, holds, where, comment }: DetailsProps) {
                 key={pull.url}
                 pull={pull}
                 waits={status === "review" && pull.state === "open"}
+                action={(pull.state === "open" || pull.state === "draft") && action(pull)}
               />
             ))}
           </ul>
@@ -224,6 +232,7 @@ function Panel({ gitea, giteaAddress, project, number, onClose }: PanelProps) {
   });
   const error = stories.error ?? details.error;
   const [verdict, setVerdict] = useState<Verdict | null>(null);
+  const [approving, setApproving] = useState<Approval | null>(null);
   const [result, setResult] = useState("");
   // kept here, so that it outlasts a read of the story that fails
   const [draft, setDraft] = useState("");
@@ -328,6 +337,14 @@ function Panel({ gitea, giteaAddress, project, number, onClose }: PanelProps) {
               onDone={setResult}
             />
           )}
+          {approving && (
+            <ApproveDialog
+              gitea={gitea}
+              approval={approving}
+              onClose={() => setApproving(null)}
+              onDone={setResult}
+            />
+          )}
           {error ? (
             <ReadError
               what="The story"
@@ -346,6 +363,16 @@ function Panel({ gitea, giteaAddress, project, number, onClose }: PanelProps) {
               status={story!.status}
               holds={(blocker) => holdsBack(project, blocker, all)}
               where={(blocker) => otherFeatureOf(project, blocker, story!.feature?.id, all)}
+              action={(pull) => (
+                <ApproveButton
+                  gitea={gitea}
+                  pull={{ project, repo: pull.repo, number: pull.number }}
+                  onApprove={(next) => {
+                    setResult("");
+                    setApproving(next);
+                  }}
+                />
+              )}
               comment={
                 <CommentForm
                   gitea={gitea}

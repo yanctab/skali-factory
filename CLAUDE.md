@@ -77,7 +77,8 @@ Types: `feat`, `fix`, `docs`, `chore`, `refactor`, `test`, `ci`
 - Design every change to the interface with the
   `frontend-design:frontend-design` skill.
 - Tasks come first: features, stories and what needs the developer now. Code
-  and reviews are a link further away.
+  and reviews are a link further away. Approve and Request changes are the
+  exception: the developer does both here.
 - The interface keeps no data of its own. It reads and changes Gitea through
   the API, with the rights of whoever is logged in.
 

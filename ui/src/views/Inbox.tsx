@@ -7,9 +7,11 @@ import { ReadError } from "../app/ReadError";
 import { StatusRing } from "../app/StatusRing";
 import { useListKeys } from "../app/useListKeys";
 import { TypeLetter } from "../app/StoryMarks";
+import type { Approval } from "../domain/approve";
 import { kinds, type InboxItem, type Kind } from "../domain/inbox";
 import type { Project } from "../domain/projects";
 import type { Status } from "../domain/status";
+import { ApproveButton, ApproveDialog } from "./Approve";
 import { PassFailDialog, Result, VerdictButtons, type Verdict } from "./PassFail";
 import { StoryPanel } from "./StoryPanel";
 import { useInbox } from "./useInbox";
@@ -43,14 +45,19 @@ function Note({ item }: { item: InboxItem }) {
 // the story that is being passed or failed
 type Deciding = { item: InboxItem; verdict: Verdict };
 
-type RowProps = {
+type Actions = {
+  gitea: Gitea;
+  onDecide: (deciding: Deciding) => void;
+  onApprove: (approval: Approval) => void;
+};
+
+type RowProps = Actions & {
   item: InboxItem;
   project: Project;
   index: number;
-  onDecide: (deciding: Deciding) => void;
 };
 
-function Row({ item, project, index, onDecide }: RowProps) {
+function Row({ item, project, index, gitea, onDecide, onApprove }: RowProps) {
   const panel = useStoryPanel();
   const what = item.pull ? `${item.pull.repo} ${item.pull.number}` : `story ${item.story}`;
   return (
@@ -78,6 +85,15 @@ function Row({ item, project, index, onDecide }: RowProps) {
           <VerdictButtons story={item.story} onChoose={(verdict) => onDecide({ item, verdict })} />
         </div>
       )}
+      {item.pull && (
+        <div className="ml-auto w-56 px-2 py-1.5">
+          <ApproveButton
+            gitea={gitea}
+            pull={{ project: item.project, ...item.pull }}
+            onApprove={onApprove}
+          />
+        </div>
+      )}
       <a
         href={item.url}
         aria-label={`Open in Gitea: ${what}`}
@@ -89,13 +105,12 @@ function Row({ item, project, index, onDecide }: RowProps) {
   );
 }
 
-type ItemsProps = {
+type ItemsProps = Actions & {
   items: InboxItem[];
   projects: Project[];
-  onDecide: (deciding: Deciding) => void;
 };
 
-function Items({ items, projects, onDecide }: ItemsProps) {
+function Items({ items, projects, ...actions }: ItemsProps) {
   return (
     <div className="mt-6 tabular-nums">
       {kinds.map((kind) => {
@@ -118,7 +133,7 @@ function Items({ items, projects, onDecide }: ItemsProps) {
                     item={item}
                     project={projects[index]}
                     index={index}
-                    onDecide={onDecide}
+                    {...actions}
                   />
                 );
               })}
@@ -138,6 +153,7 @@ export function Inbox({ gitea, giteaAddress }: { gitea: Gitea; giteaAddress: str
   // only a project that is in the sidebar opens a panel
   const asked = projects.data?.find((project) => project.name === search.get("project"));
   const [deciding, setDeciding] = useState<Deciding | null>(null);
+  const [approving, setApproving] = useState<Approval | null>(null);
   const [result, setResult] = useState("");
   const failed = projects.error ? projects : items.error ? items : null;
   useListKeys();
@@ -162,6 +178,11 @@ export function Inbox({ gitea, giteaAddress }: { gitea: Gitea; giteaAddress: str
         <Items
           items={items.data}
           projects={projects.data!}
+          gitea={gitea}
+          onApprove={(next) => {
+            setResult("");
+            setApproving(next);
+          }}
           onDecide={(next) => {
             setResult("");
             setDeciding(next);
@@ -176,6 +197,14 @@ export function Inbox({ gitea, giteaAddress }: { gitea: Gitea; giteaAddress: str
           title={deciding.item.title}
           verdict={deciding.verdict}
           onClose={() => setDeciding(null)}
+          onDone={setResult}
+        />
+      )}
+      {approving && (
+        <ApproveDialog
+          gitea={gitea}
+          approval={approving}
+          onClose={() => setApproving(null)}
           onDone={setResult}
         />
       )}

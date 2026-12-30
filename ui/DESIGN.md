@@ -336,11 +336,24 @@ login without Gitea asking, if the developer's browser opens its page.
 
 ## Actions
 
-- **Approve and merge** is one click, enabled only when the pull request is
-  open, not a draft, has no conflicts, and its check passed on its newest
-  commit. Otherwise the place of the button says why, in one sentence: "Tests
-  are still running", "The check failed", "The check is on an older commit",
-  "It conflicts with main", "It is a draft", "It has not been checked".
+- **Approve and merge** is on each pull request in Approve on Needs you, and on
+  each open or draft one in a story's panel. It is enabled only when the pull
+  request is open, not a draft, has no conflicts, and its check passed on its
+  newest commit with the main of now. Otherwise the button is off, and beside it
+  is why, in one sentence: "Tests are still running", "The check failed", "The
+  check is on an older commit", "The check passed on an older main", "It
+  conflicts with main", "It is a draft", "It has not been checked".
+- It asks first, in a small dialog: the commit's title, which is the pull
+  request's with its number, where the story goes, "Review to Testing", and the
+  commit message, which can be changed. It starts as the opening summary of the
+  pull request's text: the paragraphs before the first heading, list, image,
+  table, code, quote or HTML. Ctrl Enter (⌘ Enter) in the dialog is the same as
+  its button.
+- It approves the pull request, squash-merges it, removes its branch and moves
+  its story's card to _To test_. The story stays open. The result is one line:
+  "Merged into main: app 1. Story 5's card is in To test." When a step fails,
+  the dialog stays and lists every step as done, failed, with what Gitea said,
+  or not done. Nothing is tried again by itself.
 - **Request changes** opens a field for what the agent should change, and
   sends it with "Send and set back to draft".
 - **Pass** and **Fail with a note** are on a story in Testing, in its row on
@@ -363,7 +376,8 @@ login without Gitea asking, if the developer's browser opens its page.
 
 - Ctrl K (⌘K) opens the command menu.
 - ↑ ↓ or `j` `k` move in a list, Enter opens.
-- Ctrl Enter approves and merges the pull request that is open.
+- Ctrl Enter (⌘ Enter) works only inside the confirmation of Approve and merge,
+  as its button. No key opens that dialog.
 - In the menu, two keys go to a place: G then N for Needs you, G then A for
   Agents at work.
 - No global key does anything destructive.
