@@ -20,9 +20,9 @@ function statusOf(number: number) {
   return storyStatus(issue, board.get(number), pullsOf(timeline, `club/plan#${number}`));
 }
 
-const pull = (body: string, state: string, merged = false) => ({
+const pull = (body: string, state: string, merged = false, draft = false) => ({
   type: "pull_ref",
-  ref_issue: { html_url: "http://gitea.test/1", body, state, pull_request: { merged } },
+  ref_issue: { html_url: "http://gitea.test/1", body, state, pull_request: { merged, draft } },
 });
 
 describe("the status of a story", () => {
@@ -56,6 +56,48 @@ describe("the status of a story", () => {
   });
 });
 
+// the status of a story whose timeline has these pull requests, each at an address of its own
+function statusWith(column: string, ...timeline: ReturnType<typeof pull>[]) {
+  const own = timeline.map((entry, at) => ({
+    ...entry,
+    ref_issue: { ...entry.ref_issue, html_url: `http://gitea.test/${at}` },
+  }));
+  return storyStatus({ state: "open" }, column, pullsOf(own, "club/plan#2"));
+}
+
+const draft = pull("For club/plan#2", "open", false, true);
+
+describe("the status of a story with draft pull requests", () => {
+  it.each(["todo", "in-progress", "to-test", "done"])(
+    "is working in the column %s when every open one is a draft",
+    (column) => {
+      expect(statusWith(column, draft, draft)).toBe("working");
+    },
+  );
+
+  const ready = pull("For club/plan#2", "open");
+  const merged = pull("For club/plan#2", "closed", true);
+  const closed = pull("For club/plan#2", "closed", false, true);
+
+  it("is review when one of the open ones is not a draft", () => {
+    expect(statusWith("in-progress", draft, ready)).toBe("review");
+  });
+
+  it.each([
+    ["in-progress", "merged", [merged], "to-test"],
+    ["in-progress", "closed", [closed], "working"],
+    ["in-progress", "no", [], "working"],
+    ["todo", "closed", [closed], "open"],
+    ["to-test", "closed", [closed], "to-test"],
+  ])("in %s with %s pull request is as before", (column, _, pulls, status) => {
+    expect(statusWith(column, ...pulls)).toBe(status);
+  });
+
+  it("is working with a draft beside a merged one", () => {
+    expect(statusWith("in-progress", merged, draft)).toBe("working");
+  });
+});
+
 describe("the pull requests of a story", () => {
   it("are those with its For line, not those that only mention it", () => {
     const timeline = [
@@ -64,7 +106,7 @@ describe("the pull requests of a story", () => {
       pull("Text\r\nFor club/plan#2\r\n", "closed"),
     ];
     expect(pullsOf(timeline, "club/plan#2")).toEqual([
-      { url: "http://gitea.test/1", state: "CLOSED" },
+      { url: "http://gitea.test/1", state: "CLOSED", draft: false },
     ]);
   });
 });

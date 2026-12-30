@@ -51,6 +51,36 @@ describe("a story", () => {
   });
 });
 
+describe("a draft pull request", () => {
+  // the recorded Gitea answers nothing about a pull request itself
+  it("is read from the story's timeline, without a request of its own", async () => {
+    const drafted = createGitea(
+      async (input) => {
+        const url = new URL(String(input), "http://interface.test");
+        const recorded = answer(url);
+        return Response.json(
+          url.pathname.endsWith("/issues/3/timeline")
+            ? timelines["3"].map((entry) =>
+                "ref_issue" in entry
+                  ? {
+                      ...entry,
+                      ref_issue: {
+                        ...entry.ref_issue,
+                        pull_request: { merged: false, draft: true },
+                      },
+                    }
+                  : entry,
+              )
+            : recorded,
+        );
+      },
+      async () => "token",
+    );
+    const stories = await loadStories(drafted, "club");
+    expect(stories.find((story) => story.number === 3)!.status).toBe("working");
+  });
+});
+
 describe("who has a story", () => {
   it("is who Gitea says it is assigned to, or nobody", async () => {
     const assigned = createGitea(
