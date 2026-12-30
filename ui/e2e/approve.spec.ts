@@ -1,0 +1,226 @@
+import type { APIRequestContext } from "@playwright/test";
+import { expect, test, type Page } from "./fixtures";
+import { logIn } from "./log-in";
+
+// The tests make their own stories and pull requests in demo, and remove or
+// close them again, so that the other tests find their data as it was.
+const api = `${process.env.GITEA_URL}/api/v1`;
+// not the person who logs in: Gitea lets nobody approve their own pull request
+const headers = {
+  Authorization: `Basic ${Buffer.from(`factory:${process.env.PERSON_PASSWORD}`).toString("base64")}`,
+};
+const stories: number[] = [];
+const pulls: number[] = [];
+
+async function call<T>(request: APIRequestContext, method: string, path: string, data?: unknown) {
+  const response = await request.fetch(`${api}${path}`, { method, headers, data });
+  expect(response.ok(), `${method} ${path}`).toBe(true);
+  const text = await response.text();
+  return (text ? JSON.parse(text) : null) as T;
+}
+
+async function board(request: APIRequestContext) {
+  const projects = await call<{ id: number; title: string }[]>(
+    request,
+    "GET",
+    "/orgs/demo/projects",
+  );
+  const path = `/orgs/demo/projects/${projects.find((it) => it.title === "Stories")!.id}/columns`;
+  return { path, columns: await call<{ id: number; title: string }[]>(request, "GET", path) };
+}
+
+async function columnOf(request: APIRequestContext, number: number) {
+  const { path, columns } = await board(request);
+  for (const { id, title } of columns) {
+    const issues = await call<{ number: number; repository: { full_name: string } }[]>(
+      request,
+      "GET",
+      `${path}/${id}/issues`,
+    );
+    if (issues.some((it) => it.number === number && it.repository.full_name === "demo/plan")) {
+      return title;
+    }
+  }
+}
+
+// a story in Review: in progress, with a pull request whose check says `state`
+async function inReview(request: APIRequestContext, title: string, state: "success" | "failure") {
+  const story = await call<{ id: number; number: number }>(
+    request,
+    "POST",
+    "/repos/demo/plan/issues",
+    { title },
+  );
+  stories.push(story.number);
+  const { path, columns } = await board(request);
+  const column = columns.find((column) => column.title === "In progress")!;
+  await call(request, "POST", `${path}/${column.id}/issues/${story.id}`);
+  const branch = `approve-${story.number}`;
+  await call(request, "POST", `/repos/demo/app/contents/${branch}.txt`, {
+    content: Buffer.from("made up\n").toString("base64"),
+    branch: "main",
+    new_branch: branch,
+  });
+  const pull = await call<{ number: number; head: { sha: string } }>(
+    request,
+    "POST",
+    "/repos/demo/app/pulls",
+    {
+      title: `feat: ${title.toLowerCase()}`,
+      head: branch,
+      base: "main",
+      body: `Made up.\n\nFor demo/plan#${story.number}`,
+    },
+  );
+  pulls.push(pull.number);
+  const main = await call<{ commit: { id: string } }>(
+    request,
+    "GET",
+    "/repos/demo/app/branches/main",
+  );
+  // as `skali-work pr check` writes it
+  await call(request, "POST", `/repos/demo/app/statuses/${pull.head.sha}`, {
+    state,
+    context: "just lint and test",
+    description: `${state} with main ${main.commit.id}`,
+  });
+  // Gitea takes a moment to find out whether it can be merged
+  await expect(async () => {
+    const read = await call<{ mergeable: boolean }>(
+      request,
+      "GET",
+      `/repos/demo/app/pulls/${pull.number}`,
+    );
+    expect(read.mergeable).toBe(true);
+  }).toPass();
+  return { story: story.number, pull: pull.number, branch };
+}
+
+test.afterAll(async ({ request }) => {
+  for (const number of pulls) {
+    const path = `/repos/demo/app/pulls/${number}`;
+    // a merged one is closed already, and Gitea refuses to close it again
+    const { state } = await call<{ state: string }>(request, "GET", path);
+    if (state === "open") await call(request, "PATCH", path, { state: "closed" });
+  }
+  for (const number of stories) await call(request, "DELETE", `/repos/demo/plan/issues/${number}`);
+});
+
+const main = (page: Page) => page.getByRole("main");
+const group = (page: Page, name: string) => main(page).getByRole("region", { name });
+const row = (page: Page, name: string, title: string) =>
+  group(page, name).getByRole("listitem").filter({ hasText: title });
+const approveButtons = /^Approve and merge: /;
+
+test("on Needs you, a pull request that cannot be approved says why", async ({ page }) => {
+  await logIn(page);
+  const rows = group(page, "Approve").getByRole("listitem");
+  await expect(rows).toHaveCount(2);
+  // a commit was pushed after the check of app 1, and main has moved on since web 4's
+  for (const [index, reason] of [
+    [0, "The check is on an older commit"],
+    [1, "The check passed on an older main"],
+  ] as const) {
+    const button = rows.nth(index).getByRole("button", { name: approveButtons });
+    await expect(button).toBeDisabled();
+    await expect(button).toHaveAccessibleDescription(reason);
+    await expect(rows.nth(index).getByText(reason)).toBeVisible();
+  }
+});
+
+test("the story panel offers it on the open and draft pull requests only", async ({ page }) => {
+  await logIn(page);
+  await page.goto("/club/stories?story=5");
+  const list = page.getByRole("dialog").getByRole("list", { name: "Pull requests" });
+  await expect(list.getByRole("button", { name: approveButtons })).toHaveCount(3);
+  await expect(
+    list.getByRole("button", { name: "Approve and merge: web 2" }),
+  ).toHaveAccessibleDescription("It is a draft");
+});
+
+test("Approve merges it, removes the branch and hands the story to testing", async ({
+  page,
+  request,
+}) => {
+  const made = await inReview(request, "Name the diplomas", "success");
+  await logIn(page);
+  const waiting = row(page, "Approve", "Name the diplomas");
+  await waiting.getByRole("button", { name: `Approve and merge: app ${made.pull}` }).click();
+  const dialog = page.getByRole("dialog", { name: `Approve and merge app ${made.pull}` });
+  // the title is fixed, the message is the developer's to change
+  await expect(dialog.getByText(`feat: name the diplomas (#${made.pull})`)).toBeVisible();
+  const message = dialog.getByLabel("Commit message");
+  await expect(message).toHaveValue(`Made up.\n\nFor demo/plan#${made.story}`);
+  await message.fill("So that each member finds their own.");
+  await dialog.getByRole("button", { name: "Approve and merge" }).click();
+
+  await expect(dialog).toBeHidden();
+  await expect(main(page).getByRole("status")).toHaveText(
+    `Merged into main: app ${made.pull}. Story ${made.story}'s card is in To test.`,
+  );
+  await expect(waiting).toHaveCount(0);
+  await expect(row(page, "Test", "Name the diplomas")).toHaveCount(1);
+
+  const path = `/repos/demo/app/pulls/${made.pull}`;
+  const merged = await call<{ merged: boolean; merge_commit_sha: string }>(request, "GET", path);
+  expect(merged.merged).toBe(true);
+  const commit = await call<{ commit: { message: string } }>(
+    request,
+    "GET",
+    `/repos/demo/app/git/commits/${merged.merge_commit_sha}`,
+  );
+  // Gitea adds a line for the author, who is not the one that merges
+  expect(commit.commit.message.replace(/^Co-authored-by: .*$/gm, "").trim()).toBe(
+    `feat: name the diplomas (#${made.pull})\n\nSo that each member finds their own.`,
+  );
+  const reviews = await call<{ state: string }[]>(request, "GET", `${path}/reviews`);
+  expect(reviews.map((review) => review.state)).toContain("APPROVED");
+  const branches = await call<{ name: string }[]>(request, "GET", "/repos/demo/app/branches");
+  expect(branches.map((branch) => branch.name)).not.toContain(made.branch);
+  const story = await call<{ state: string }>(
+    request,
+    "GET",
+    `/repos/demo/plan/issues/${made.story}`,
+  );
+  expect(story.state).toBe("open");
+  expect(await columnOf(request, made.story)).toBe("To test");
+});
+
+test("with a failed check, Approve is off and says so", async ({ page, request }) => {
+  const made = await inReview(request, "Fold the diplomas", "failure");
+  await logIn(page);
+  const name = `Approve and merge: app ${made.pull}`;
+  const button = row(page, "Approve", "Fold the diplomas").getByRole("button", { name });
+  await expect(button).toBeDisabled();
+  await expect(button).toHaveAccessibleDescription("The check failed");
+  await page.goto(`/?story=${made.story}&project=demo`);
+  const panel = page.getByRole("dialog", { name: "Fold the diplomas" });
+  await expect(panel.getByRole("button", { name })).toBeDisabled();
+  await expect(panel.getByRole("button", { name })).toHaveAccessibleDescription("The check failed");
+});
+
+test("a step that fails is named, with the ones that were done", async ({ page, request }) => {
+  const made = await inReview(request, "Frame the diplomas", "success");
+  // Gitea refuses to move the card
+  await page.route("**/api/v1/orgs/demo/projects/*/columns/*/issues/*", (route) =>
+    route.fulfill({ status: 500, json: { message: "the board is locked" } }),
+  );
+  await logIn(page);
+  await page.goto(`/?story=${made.story}&project=demo`);
+  const panel = page.getByRole("dialog", { name: "Frame the diplomas" });
+  await panel.getByRole("button", { name: `Approve and merge: app ${made.pull}` }).click();
+  const dialog = page.getByRole("dialog", { name: `Approve and merge app ${made.pull}` });
+  // Ctrl Enter is the dialog's button
+  await dialog.getByLabel("Commit message").press("Control+Enter");
+
+  await expect(dialog.getByRole("listitem")).toHaveText([
+    "Done: Approve the pull request",
+    "Done: Squash-merge into main and remove the branch",
+    `Failed: Move story ${made.story} to To test. the board is locked`,
+  ]);
+  await expect(dialog.getByRole("button", { name: "Approve and merge" })).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(dialog).toBeHidden();
+  // the panel behind it shows what was done
+  await expect(panel.getByRole("list", { name: "Pull requests" })).toContainText("Merged");
+});
