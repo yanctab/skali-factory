@@ -29,6 +29,12 @@ just test          # test everything, on Gitea instances of their own
 just test --frontend  # only the interface's tests
 ```
 
+The first `just setup` on a machine may install tools, such as Node, in
+`~/.local/bin`. When that folder was not on your PATH yet, it says that they
+are not found: open a new login shell (`exec bash -l`, or log out and in) and
+run `just setup` again. If they are still not found, add `~/.local/bin` to your
+PATH.
+
 Several runs of the tests can go on at the same time. Each Gitea that they
 start gets free ports of its own, between 25000 and 32000.
 

@@ -26,7 +26,12 @@ mkdir -p "$cache"
 if ! { [[ -f "$cache/$file" ]] && echo "$checksum  $cache/$file" | sha256sum --check --status; }; then
     # into the cache only once it is whole, also when two runs fetch it at once
     curl --proto '=https' -fsSL --max-time 300 -o "$work/$file" \
-        "https://github.com/casey/just/releases/download/$version/$file"
+        "https://github.com/casey/just/releases/download/$version/$file" || {
+        # curl names only its own trouble, not the file that sent it to the network
+        [[ ! -e "$cache/$file" ]] ||
+            echo "$cache/$file is damaged, so just has to be downloaded again, and that failed. Run this again with network." >&2
+        exit 1
+    }
     echo "$checksum  $work/$file" | sha256sum --check --quiet
     mv -f "$work/$file" "$cache/$file"
 fi

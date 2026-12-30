@@ -23,7 +23,7 @@ if ! command -v just > /dev/null 2>&1; then
     hash -r
 fi
 just_version=$(just --version 2> /dev/null) ||
-    { echo "just is not found: add $HOME/.local/bin to your PATH." >&2; exit 1; }
+    { echo "just is not found: open a new login shell (exec bash -l), or add $HOME/.local/bin to your PATH." >&2; exit 1; }
 just_version=${just_version#just }
 # sort -V puts the lower version first
 if [[ "$(printf '%s\n' "$just_version_min" "$just_version" | sort -V | head -n 1)" != "$just_version_min" ]]; then
@@ -74,7 +74,7 @@ if command -v gt > /dev/null 2>&1 && ! has_gt; then
 elif ! has_gt || [[ "$(gt --version | head -1)" != "gt version $gt_version "* ]]; then
     install_gt || missing=1
     hash -r
-    has_gt || { echo "gt is not found: add $HOME/.local/bin to your PATH." >&2; missing=1; }
+    has_gt || { echo "gt is not found: open a new login shell (exec bash -l), or add $HOME/.local/bin to your PATH." >&2; missing=1; }
 fi
 # Node and pnpm build the interface, in the major versions that lib.sh says. A
 # Node that is new enough is kept; else this version is installed.
@@ -125,13 +125,17 @@ install_node() {
 if ! node_is_new_enough; then
     install_node || missing=1
     hash -r
-    node_is_new_enough || { echo "Node is not found: add $HOME/.local/bin before others in your PATH." >&2; missing=1; }
+    node_is_new_enough || { echo "Node is not found: open a new login shell (exec bash -l), or add $HOME/.local/bin before others in your PATH." >&2; missing=1; }
 fi
-if ! command -v pnpm > /dev/null 2>&1; then
+# pnpm runs on Node: without it, what is said above is enough
+has_node() {
+    command -v node > /dev/null 2>&1 && command -v npm > /dev/null 2>&1
+}
+if has_node && ! command -v pnpm > /dev/null 2>&1; then
     # npm checks what it downloads against the registry's checksum
     npm install --global --prefix "$HOME/.local" "pnpm@$pnpm_major" || missing=1
     hash -r
-    command -v pnpm > /dev/null 2>&1 || { echo "pnpm is not found: add $HOME/.local/bin to your PATH." >&2; missing=1; }
+    command -v pnpm > /dev/null 2>&1 || { echo "pnpm is not found: open a new login shell (exec bash -l), or add $HOME/.local/bin to your PATH." >&2; missing=1; }
 fi
 
 if ! docker compose version > /dev/null 2>&1; then
@@ -140,7 +144,7 @@ if ! docker compose version > /dev/null 2>&1; then
 fi
 # the interface's tests run in a browser of Playwright's, which needs packages of
 # the system too. It is installed again only when it does not start.
-if command -v pnpm > /dev/null 2>&1; then
+if has_node && command -v pnpm > /dev/null 2>&1; then
     frontend_install || missing=1
     pnpm --dir ui exec node -e "require('@playwright/test').chromium.launch().then((b) => b.close())" 2> /dev/null ||
         pnpm --dir ui exec playwright install --with-deps chromium || missing=1
