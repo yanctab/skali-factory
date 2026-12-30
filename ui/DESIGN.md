@@ -176,6 +176,24 @@ The five **stations** are the same on every screen:
   Approve and merge and Request changes; a story to test gets Pass and Fail
   with a note.
 
+### Needs you (the start page)
+
+- What waits on the developer in all projects, under Approve, Test and Sent
+  back. A group with nothing in it is not shown.
+  - Approve: each open pull request that is not a draft and has the line
+    `For <project>/plan#N`.
+  - Test: the stories in Testing.
+  - Sent back: the open stories in _Todo_ with a merged pull request.
+- A row: ring, number, type letter, title, note, project, and Open in Gitea,
+  which leads to the pull request or the story. The note is the pull request,
+  "Test by hand", "Merged, waits on your test" or "Failed a test", in red.
+- A row opens the story panel. The address names the project too
+  (`?story=58&project=skali`).
+- The number of rows is beside Needs you in the sidebar, and in the tab's title
+  on every page: "(3) skali-factory", and "skali-factory" when nothing waits.
+  It is read anew every minute, also in a tab that is not looked at.
+- With nothing to do, the page says "Nothing waits on you."
+
 ### Story
 
 - Breadcrumb project › feature › story, "3 of 4 in Needs you" with ↑ ↓ to go

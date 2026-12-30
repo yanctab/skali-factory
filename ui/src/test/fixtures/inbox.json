@@ -1,0 +1,264 @@
+{
+  "pulls-open": [
+    {
+      "number": 4,
+      "title": "feat: export the payments",
+      "state": "open",
+      "body": "For club/plan#5",
+      "html_url": "http://skali-gitea.localhost:3000/club/web/pulls/4",
+      "labels": [],
+      "repository": {
+        "full_name": "club/web",
+        "owner": "club"
+      },
+      "pull_request": {
+        "merged": false,
+        "draft": false,
+        "html_url": "http://skali-gitea.localhost:3000/club/web/pulls/4"
+      }
+    },
+    {
+      "number": 2,
+      "title": "WIP: feat: send a reminder",
+      "state": "open",
+      "body": "For club/plan#5",
+      "html_url": "http://skali-gitea.localhost:3000/club/web/pulls/2",
+      "labels": [],
+      "repository": {
+        "full_name": "club/web",
+        "owner": "club"
+      },
+      "pull_request": {
+        "merged": false,
+        "draft": true,
+        "html_url": "http://skali-gitea.localhost:3000/club/web/pulls/2"
+      }
+    },
+    {
+      "number": 1,
+      "title": "feat: pay by bank transfer",
+      "state": "open",
+      "body": "For club/plan#5",
+      "html_url": "http://skali-gitea.localhost:3000/club/app/pulls/1",
+      "labels": [],
+      "repository": {
+        "full_name": "club/app",
+        "owner": "club"
+      },
+      "pull_request": {
+        "merged": false,
+        "draft": false,
+        "html_url": "http://skali-gitea.localhost:3000/club/app/pulls/1"
+      }
+    }
+  ],
+  "pulls-closed": [
+    {
+      "number": 1,
+      "title": "feat: send the newsletter",
+      "state": "closed",
+      "body": "For demo/plan#1",
+      "html_url": "http://skali-gitea.localhost:3000/demo/app/pulls/1",
+      "labels": [],
+      "repository": {
+        "full_name": "demo/app",
+        "owner": "demo"
+      },
+      "pull_request": {
+        "merged": true,
+        "draft": false,
+        "html_url": "http://skali-gitea.localhost:3000/demo/app/pulls/1"
+      }
+    },
+    {
+      "number": 3,
+      "title": "feat: send the invoice by post",
+      "state": "closed",
+      "body": "For club/plan#5",
+      "html_url": "http://skali-gitea.localhost:3000/club/web/pulls/3",
+      "labels": [],
+      "repository": {
+        "full_name": "club/web",
+        "owner": "club"
+      },
+      "pull_request": {
+        "merged": false,
+        "draft": false,
+        "html_url": "http://skali-gitea.localhost:3000/club/web/pulls/3"
+      }
+    },
+    {
+      "number": 1,
+      "title": "feat: read the bank file",
+      "state": "closed",
+      "body": "For club/plan#5",
+      "html_url": "http://skali-gitea.localhost:3000/club/web/pulls/1",
+      "labels": [],
+      "repository": {
+        "full_name": "club/web",
+        "owner": "club"
+      },
+      "pull_request": {
+        "merged": true,
+        "draft": false,
+        "html_url": "http://skali-gitea.localhost:3000/club/web/pulls/1"
+      }
+    }
+  ],
+  "issues-open": [
+    {
+      "number": 1,
+      "title": "Send the newsletter",
+      "state": "open",
+      "body": "",
+      "html_url": "http://skali-gitea.localhost:3000/demo/plan/issues/1",
+      "labels": [],
+      "repository": {
+        "full_name": "demo/plan",
+        "owner": "demo"
+      }
+    },
+    {
+      "number": 5,
+      "title": "Pay by bank transfer",
+      "state": "open",
+      "body": "## What to build\n\nMembers pay by bank transfer.",
+      "html_url": "http://skali-gitea.localhost:3000/club/plan/issues/5",
+      "labels": [
+        {
+          "name": "repo/web"
+        },
+        {
+          "name": "type/story"
+        }
+      ],
+      "repository": {
+        "full_name": "club/plan",
+        "owner": "club"
+      }
+    },
+    {
+      "number": 4,
+      "title": "Pay with a real card",
+      "state": "open",
+      "body": "",
+      "html_url": "http://skali-gitea.localhost:3000/club/plan/issues/4",
+      "labels": [
+        {
+          "name": "repo/web"
+        },
+        {
+          "name": "type/test"
+        },
+        {
+          "name": "urgent"
+        }
+      ],
+      "repository": {
+        "full_name": "club/plan",
+        "owner": "club"
+      }
+    },
+    {
+      "number": 3,
+      "title": "Payment is taken twice",
+      "state": "open",
+      "body": "",
+      "html_url": "http://skali-gitea.localhost:3000/club/plan/issues/3",
+      "labels": [
+        {
+          "name": "repo/app"
+        },
+        {
+          "name": "type/bug"
+        }
+      ],
+      "repository": {
+        "full_name": "club/plan",
+        "owner": "club"
+      }
+    },
+    {
+      "number": 1,
+      "title": "Sign-up form",
+      "state": "open",
+      "body": "",
+      "html_url": "http://skali-gitea.localhost:3000/club/plan/issues/1",
+      "labels": [
+        {
+          "name": "repo/web"
+        }
+      ],
+      "repository": {
+        "full_name": "club/plan",
+        "owner": "club"
+      }
+    }
+  ],
+  "boards": {
+    "club": [
+      {
+        "id": 1,
+        "title": "Todo",
+        "issues": []
+      },
+      {
+        "id": 2,
+        "title": "In progress",
+        "issues": [
+          {
+            "number": 3,
+            "repository": {
+              "full_name": "club/plan"
+            }
+          },
+          {
+            "number": 5,
+            "repository": {
+              "full_name": "club/plan"
+            }
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "title": "To test",
+        "issues": [
+          {
+            "number": 4,
+            "repository": {
+              "full_name": "club/plan"
+            }
+          }
+        ]
+      },
+      {
+        "id": 4,
+        "title": "Done",
+        "issues": []
+      }
+    ],
+    "demo": [
+      {
+        "id": 5,
+        "title": "Todo",
+        "issues": []
+      },
+      {
+        "id": 6,
+        "title": "In progress",
+        "issues": []
+      },
+      {
+        "id": 7,
+        "title": "To test",
+        "issues": []
+      },
+      {
+        "id": 8,
+        "title": "Done",
+        "issues": []
+      }
+    ]
+  }
+}

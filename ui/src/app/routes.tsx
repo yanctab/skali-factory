@@ -6,7 +6,7 @@ import { LoginPage } from "./LoginPage";
 import { Shell } from "./Shell";
 import { FeaturePage } from "../views/FeaturePage";
 import { Features } from "../views/Features";
-import { Home } from "../views/Home";
+import { Inbox } from "../views/Inbox";
 import { Stories } from "../views/Stories";
 
 type Props = {
@@ -95,7 +95,7 @@ export function App({ auth, gitea, giteaAddress, onLogOut, loginError, onLoginFa
             </LoggedInOnly>
           }
         >
-          <Route index element={<Home gitea={gitea} giteaAddress={giteaAddress} />} />
+          <Route index element={<Inbox gitea={gitea} giteaAddress={giteaAddress} />} />
           <Route path=":project" element={<Features gitea={gitea} giteaAddress={giteaAddress} />} />
           <Route
             path=":project/features/:n"
