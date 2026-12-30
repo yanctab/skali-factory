@@ -103,15 +103,21 @@ export function inbox(pulls: Found[], issues: Found[], boards: Boards): InboxIte
   );
 }
 
+// A closed pull request is read only when it changed in the last this many days,
+// so that a refresh costs the same with a long history. A story that was sent
+// back with a pull request older than that is not under "Sent back".
+export const closedPullsDays = 90;
+
 // One search of Gitea per kind of thing, across all repos, and each project's
 // board for where its stories are: nothing is asked for one story at a time.
 export async function loadInbox(gitea: Gitea, projects: string[]) {
-  const search = (type: "issues" | "pulls", state: "open" | "closed") =>
-    gitea.list<Found>(`/repos/issues/search?type=${type}&state=${state}`);
+  const search = (query: string) => gitea.list<Found>(`/repos/issues/search?${query}`);
+  // Gitea takes `since` as the last change, such as a merge or a comment
+  const since = new Date(Date.now() - closedPullsDays * 24 * 60 * 60 * 1000).toISOString();
   const [open, closed, issues, boards] = await Promise.all([
-    search("pulls", "open"),
-    search("pulls", "closed"),
-    search("issues", "open"),
+    search("type=pulls&state=open"),
+    search(`type=pulls&state=closed&since=${since}`),
+    search("type=issues&state=open"),
     Promise.all(
       projects.map(async (project) => [project, await loadPlaces(gitea, project)] as const),
     ),

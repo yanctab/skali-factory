@@ -20,6 +20,27 @@ test("the start page has a pull request waiting, a story to test and a failed on
   await expect(group(page, "Sent back")).toHaveText([/1.*Send the newsletter.*demo/]);
 });
 
+test("closed pull requests that have not changed for 90 days are not read", async ({ page }) => {
+  const pages: (string | null)[] = [];
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.searchParams.get("state") === "closed") pages.push(url.searchParams.get("page"));
+  });
+  await logIn(page);
+  await expect(group(page, "Sent back")).toHaveCount(1);
+  // more than one page of them
+  expect(pages).toEqual(["1", "2"]);
+
+  // 91 days later, by the browser's clock, the same ones are all old
+  pages.length = 0;
+  await page.clock.setSystemTime(Date.now() + 91 * 24 * 60 * 60 * 1000);
+  await page.reload();
+  await expect(group(page, "Approve")).toHaveCount(2);
+  await expect(group(page, "Test")).toHaveCount(1);
+  await expect(group(page, "Sent back")).toHaveCount(0);
+  expect(pages).toEqual(["1"]);
+});
+
 test("an item opens the story panel, and closing it returns to the list", async ({
   page,
   baseURL,

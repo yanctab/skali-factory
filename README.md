@@ -54,7 +54,8 @@ interface logs in by itself for as long as your login in Gitea lasts, also in
 a new tab, until you click Log out. It starts on Needs you: across your
 projects, the pull requests to approve (open, not drafts, for a story), the
 stories in To test, and the stories that failed their test (open, in Todo,
-with a merged pull request). The tab's title has their number, as `(3)
+with a merged pull request). Of the closed pull requests it reads those that
+changed in the last 90 days. The tab's title has their number, as `(3)
 skali-factory`, read anew every minute. A row opens the story, or leads to
 Gitea. A story to test has Pass and Fail with a note, in its row and in its
 panel, which do what `skali-work story pass` and `story fail` do: Pass takes an

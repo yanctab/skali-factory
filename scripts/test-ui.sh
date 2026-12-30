@@ -162,6 +162,16 @@ factory_api POST /repos/demo/app/pulls "$(jq -n --arg body "For demo/plan#$faile
     '{title: "feat: send the newsletter", head: "feat/newsletter", base: "main", body: $body}')" > /dev/null
 merge demo/app 1
 
+# more closed pull requests than one page of Gitea's search has, in an
+# organisation with no plan, so that they are for no story
+factory_api POST /orgs/notes/repos '{"name":"minutes","auto_init":true,"default_branch":"main"}' > /dev/null
+factory_api POST /repos/notes/minutes/contents/may.txt \
+    '{"content":"bWFkZSB1cAo=","branch":"main","new_branch":"docs/may"}' > /dev/null
+for _ in {1..51}; do
+    closed=$(factory_api POST /repos/notes/minutes/pulls '{"title":"docs: may","head":"docs/may","base":"main"}' | jq .number)
+    factory_api PATCH "/repos/notes/minutes/pulls/$closed" '{"state":"closed"}' > /dev/null
+done
+
 UI_URL=http://skali-factory.localhost:$FACTORY_UI_PORT GITEA_URL=$base PERSON_PASSWORD=$password \
     pnpm --dir ui exec playwright test || errors=$((errors + 1))
 
