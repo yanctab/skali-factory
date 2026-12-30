@@ -3,7 +3,7 @@
 
 export type Status = "open" | "working" | "review" | "to-test" | "done";
 
-export type Pull = { url: string; state: "OPEN" | "MERGED" | "CLOSED" };
+export type Pull = { url: string; state: "OPEN" | "MERGED" | "CLOSED"; draft?: boolean };
 
 type Column = {
   title: string;
@@ -16,7 +16,7 @@ type TimelineEntry = {
     html_url: string;
     body: string;
     state: string;
-    pull_request: { merged: boolean };
+    pull_request: { merged: boolean; draft?: boolean };
   } | null;
 };
 
@@ -44,7 +44,7 @@ export function pullsOf(timeline: TimelineEntry[], ref: string): Pull[] {
       : pull.state === "open"
         ? "OPEN"
         : "CLOSED";
-    return { url: pull.html_url, state };
+    return { url: pull.html_url, state, draft: pull.pull_request.draft };
   });
   return [...new Map(pulls.map((pull) => [pull.url, pull])).values()];
 }
@@ -52,7 +52,9 @@ export function pullsOf(timeline: TimelineEntry[], ref: string): Pull[] {
 // a story that is not on the board is in Todo
 export function storyStatus(issue: { state: string }, column = "todo", pulls: Pull[]): Status {
   if (issue.state === "closed") return "done";
-  if (pulls.some((pull) => pull.state === "OPEN")) return "review";
+  const open = pulls.filter((pull) => pull.state === "OPEN");
+  // a draft is still the agent's work, wherever the board has the story
+  if (open.length > 0) return open.every((pull) => pull.draft) ? "working" : "review";
   if (column === "to-test" || column === "done") return "to-test";
   if (column === "todo") return "open";
   // merged, and nobody has moved it on the board

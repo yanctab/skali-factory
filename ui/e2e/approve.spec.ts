@@ -11,6 +11,7 @@ const headers = {
 };
 const stories: number[] = [];
 const pulls: number[] = [];
+const features: number[] = [];
 
 async function call<T>(request: APIRequestContext, method: string, path: string, data?: unknown) {
   const response = await request.fetch(`${api}${path}`, { method, headers, data });
@@ -44,12 +45,17 @@ async function columnOf(request: APIRequestContext, number: number) {
 }
 
 // a story in Review: in progress, with a pull request whose check says `state`
-async function inReview(request: APIRequestContext, title: string, state: "success" | "failure") {
+async function inReview(
+  request: APIRequestContext,
+  title: string,
+  state: "success" | "failure",
+  milestone?: number,
+) {
   const story = await call<{ id: number; number: number }>(
     request,
     "POST",
     "/repos/demo/plan/issues",
-    { title },
+    { title, milestone },
   );
   stories.push(story.number);
   const { path, columns } = await board(request);
@@ -104,6 +110,7 @@ test.afterAll(async ({ request }) => {
     if (state === "open") await call(request, "PATCH", path, { state: "closed" });
   }
   for (const number of stories) await call(request, "DELETE", `/repos/demo/plan/issues/${number}`);
+  for (const id of features) await call(request, "DELETE", `/repos/demo/plan/milestones/${id}`);
 });
 
 const main = (page: Page) => page.getByRole("main");
@@ -189,6 +196,32 @@ test("Request changes reviews it and makes it a draft again", async ({ page, req
   expect(read).toMatchObject({ title: "WIP: feat: date the diplomas", draft: true });
   const reviews = await call<{ state: string; body: string }[]>(request, "GET", `${path}/reviews`);
   expect(reviews).toMatchObject([{ state: "REQUEST_CHANGES", body: "Show the year too." }]);
+});
+
+test("a story whose only pull request is a draft is Building", async ({ page, request }) => {
+  const feature = await call<{ id: number }>(request, "POST", "/repos/demo/plan/milestones", {
+    title: "Diplomas by post",
+  });
+  features.push(feature.id);
+  const title = "Post the diplomas";
+  const made = await inReview(request, title, "success", feature.id);
+  await call(request, "PATCH", `/repos/demo/app/pulls/${made.pull}`, {
+    title: "WIP: feat: post the diplomas",
+  });
+  await logIn(page);
+
+  await page.goto(`/demo/stories?story=${made.story}`);
+  const panel = page.getByRole("dialog", { name: title });
+  await expect(panel.getByText("Building", { exact: true })).toBeVisible();
+  await expect(panel.getByText(/Review/)).toHaveCount(0);
+
+  await page.goto("/demo/stories");
+  await expect(row(page, "Building", title)).toHaveCount(1);
+  await expect(row(page, "Review", title)).toHaveCount(0);
+
+  await page.goto(`/demo/features/${feature.id}`);
+  await expect(row(page, "Building", title)).toHaveCount(1);
+  await expect(row(page, "Review", title)).toHaveCount(0);
 });
 
 test("Approve merges it, removes the branch and hands the story to testing", async ({

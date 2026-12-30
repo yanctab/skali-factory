@@ -85,8 +85,9 @@ stories that need you, the ones being built, the feature's repos and the day
 it was planned. A project's Stories page shows every story as a list grouped
 by station, or as a read-only board with the five stations as columns: Queued,
 Building, Review, Testing and Shipped. A story is in the station that its
-board column and its pull requests say, as `skali-work` works it out. The list
-and the board filter by feature, repo and type.
+board column and its pull requests say, as `skali-work` works it out: one whose
+open pull requests are all drafts is in Building, not Review. The list and the
+board filter by feature, repo and type.
 
 A story opens in a panel over Needs you, the list, the board or the feature's
 page: its text, status, labels, blockers and comments, and its pull requests

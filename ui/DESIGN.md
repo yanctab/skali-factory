@@ -110,13 +110,17 @@ balance`.
 
 The five **stations** are the same on every screen:
 
-| Station  | In Gitea                                    |
-| -------- | ------------------------------------------- |
-| Queued   | open, in _Todo_                             |
-| Building | in _In progress_, no open pull request      |
-| Review   | in _In progress_, with an open pull request |
-| Testing  | in _To test_                                |
-| Shipped  | closed, in _Done_                           |
+| Station  | In Gitea                                                        |
+| -------- | --------------------------------------------------------------- |
+| Queued   | open, in _Todo_                                                 |
+| Building | in _In progress_ with no open pull request, or only drafts      |
+| Review   | in _In progress_, with an open pull request that is not a draft |
+| Testing  | in _To test_                                                    |
+| Shipped  | closed, in _Done_                                               |
+
+A closed story is Shipped. An open pull request counts before the board: a
+story with one that is not a draft is in Review, and one whose open pull
+requests are all drafts is in Building, as for `skali-work feature stories`.
 
 - A story is "Story 58", a feature "Feature F9". No `#` in front of numbers.
 - The developer's decisions are named by what they do: "Approve and merge",
@@ -366,8 +370,8 @@ login without Gitea asking, if the developer's browser opens its page.
   filled in, and sends it with "Send and set back to draft": a review that
   requests changes, and then the title gets "WIP:", as `gt pr ready --undo`
   does. No key sends it. The result is one line: "Changes requested: app 1 is
-  back to draft." The pull request leaves Needs you, and the story stays in
-  Review. When a step fails, the dialog stays and lists the steps, as for
+  back to draft." The pull request leaves Needs you, and the story goes to
+  Building, unless another of its pull requests is still ready. When a step fails, the dialog stays and lists the steps, as for
   Approve and merge.
 - **Pass** and **Fail with a note** are on a story in Testing, in its row on
   Needs you and in its panel, only while its card is in _To test_.
