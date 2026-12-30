@@ -43,7 +43,10 @@ test("the pane has a breadcrumb and opens Gitea", async ({ page }) => {
   await logIn(page);
   const pane = page.getByRole("main");
   await expect(pane.getByRole("navigation", { name: "Breadcrumb" })).toHaveText("skáli");
-  await expect(pane.getByRole("link", { name: "Open in Gitea" })).toHaveAttribute("href", gitea);
+  await expect(pane.getByRole("link", { name: "Open in Gitea", exact: true })).toHaveAttribute(
+    "href",
+    gitea,
+  );
 });
 
 test("the login and the shell have addresses of their own", async ({ page, baseURL }) => {

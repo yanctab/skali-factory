@@ -29,7 +29,7 @@ type Issue = {
   assignees?: { login: string }[] | null;
 };
 
-const typeOf = (issue: Issue) =>
+export const typeOf = (issue: Pick<Issue, "labels">) =>
   storyTypes.find((type) => issue.labels.some((label) => label.name === `type/${type}`)) ?? null;
 
 // the stations of DESIGN.md, the most urgent first
@@ -74,7 +74,7 @@ export function shares(stories: Story[]) {
 }
 
 // where each story is on the board "Stories", which `just project` makes
-async function loadPlaces(gitea: Gitea, project: string) {
+export async function loadPlaces(gitea: Gitea, project: string) {
   const boards = await gitea.list<Board>(`/orgs/${project}/projects?state=open`);
   const board = boards.find((board) => board.title === "Stories");
   if (!board) {

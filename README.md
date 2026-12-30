@@ -50,30 +50,34 @@ The data is in the Docker volumes `skali-factory_data` and
 `just dev` also serves our own interface at
 http://skali-factory.localhost:3002, on this machine only. You log in there
 through Gitea, which asks you the first time to approve it. After that the
-interface logs in by itself for as long as your login in Gitea lasts, also in a
-new tab, until you click Log out. You see your
-projects in the sidebar: the organisations you are a member of that have a
-`plan` repo. A project shows its features, each a milestone of its plan, by number, with
-how many stories are done, its repos and its last update. A feature's page
-shows its number and title, the first paragraph of its text from
-`features/F<n>.md` as what it brings, a bar of its progress by station, its
-order of work, its stories grouped by station with what each is blocked by, and
-the first part of the rest of the text, with "Read the whole text" for all of
-it. The order of work puts the stories that wait, or are waited on, in columns
-by what still holds them back; selecting one lights what it builds on and what
-waits for it. Beside the page are the stories that need you, the ones being
-built, the feature's repos and the day it was planned. A project's Stories page
-shows every story as a list grouped by station, or as a read-only board with
-the five stations as columns:
-Queued, Building, Review, Testing and Shipped. A story is in the station that
-its board column and its pull requests say, as `skali-work` works it out. The
-list and the board filter by feature, repo and type.
+interface logs in by itself for as long as your login in Gitea lasts, also in
+a new tab, until you click Log out. It starts on Needs you: across your
+projects, the pull requests to approve (open, not drafts, for a story), the
+stories in To test, and the stories that failed their test (open, in Todo,
+with a merged pull request). The tab's title has their number, as `(3)
+skali-factory`, read anew every minute. A row opens the story, or leads to
+Gitea. You see your projects in the sidebar: the organisations you are a
+member of that have a `plan` repo. A project shows its features, each a
+milestone of its plan, by number, with how many stories are done, its repos
+and its last update. A feature's page shows its number and title, the first
+paragraph of its text from `features/F<n>.md` as what it brings, a bar of its
+progress by station, its order of work, its stories grouped by station with
+what each is blocked by, and the first part of the rest of the text, with
+"Read the whole text" for all of it. The order of work puts the stories that
+wait, or are waited on, in columns by what still holds them back; selecting
+one lights what it builds on and what waits for it. Beside the page are the
+stories that need you, the ones being built, the feature's repos and the day
+it was planned. A project's Stories page shows every story as a list grouped
+by station, or as a read-only board with the five stations as columns: Queued,
+Building, Review, Testing and Shipped. A story is in the station that its
+board column and its pull requests say, as `skali-work` works it out. The list
+and the board filter by feature, repo and type.
 
-A story opens in a panel over the list, the board or the feature's page: its
-text, status, labels, blockers and comments, and its pull requests from the
-project's repos, each with its state and the check that `skali-work pr check`
-wrote on its newest commit. Its chips lead to the feature's page, and to the
-stories with the same label.
+A story opens in a panel over Needs you, the list, the board or the feature's
+page: its text, status, labels, blockers and comments, and its pull requests
+from the project's repos, each with its state and the check that `skali-work
+pr check` wrote on its newest commit. Its chips lead to the feature's page,
+and to the stories with the same label.
 
 The tokens of the login stay in the browser tab and are gone with it; Log out
 drops them. It does not end your login in Gitea: the browser keeps a note that

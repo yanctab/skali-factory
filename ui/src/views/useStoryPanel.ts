@@ -11,10 +11,12 @@ export function useStoryPanel() {
   // anything but a story's number opens no panel
   const open = asked !== null && /^[1-9]\d*$/.test(asked) ? Number(asked) : null;
 
-  // the address of this page with a story's panel open
-  const to = (story: number) => {
+  // the address of this page with a story's panel open; a page that is not one
+  // project's says which project the story is in
+  const to = (story: number, project?: string) => {
     const next = new URLSearchParams(search);
     next.set("story", String(story));
+    if (project) next.set("project", project);
     return { search: `?${next}` };
   };
 
@@ -23,6 +25,7 @@ export function useStoryPanel() {
     if ((state as { fromList?: boolean } | null)?.fromList) return void navigate(-1);
     const next = new URLSearchParams(search);
     next.delete("story");
+    next.delete("project");
     void navigate({ search: next.size ? `?${next}` : "" }, { replace: true });
   }, [navigate, search, state]);
 

@@ -130,27 +130,37 @@ pull() { # <repo> <branch> <title>; prints the newest commit of the new pull req
     factory_api POST "/repos/club/$1/pulls" "$(jq -n --arg head "$2" --arg title "$3" --arg body "For club/plan#$number" \
         '{$title, $head, base: "main", $body}')" | jq -r .head.sha
 }
+# Gitea takes a moment before it can merge a new pull request
+merge() { # <repo> <number>
+    for _ in {1..20}; do
+        factory_api POST "/repos/$1/pulls/$2/merge" '{"Do":"squash"}' > /dev/null 2>&1 && return
+        sleep 0.5
+    done
+    factory_api POST "/repos/$1/pulls/$2/merge" '{"Do":"squash"}'
+}
 check app "$(factory_api GET /repos/club/app/pulls/1 | jq -r .head.sha)" success
 commit app amount.txt feat/transfer
 factory_api POST /orgs/club/repos '{"name":"web","auto_init":true,"default_branch":"main"}' > /dev/null
 check web "$(pull web bank-file 'feat: read the bank file')" success
 # the main from before the merge below
 old_main=$(main_of web)
-# Gitea takes a moment before it can merge a new pull request
-merged=
-for _ in {1..20}; do
-    if factory_api POST /repos/club/web/pulls/1/merge '{"Do":"squash"}' > /dev/null 2>&1; then
-        merged=yes
-        break
-    fi
-    sleep 0.5
-done
-[[ -n $merged ]] || factory_api POST /repos/club/web/pulls/1/merge '{"Do":"squash"}'
+merge club/web 1
 check web "$(pull web reminder 'WIP: feat: send a reminder')" pending
 check web "$(pull web by-post 'feat: send the invoice by post')" failure
 factory_api PATCH /repos/club/web/pulls/3 '{"state":"closed"}' > /dev/null
 # open, and passed with a main that has changed since
 check web "$(pull web export 'feat: export the payments')" success "$old_main"
+
+
+# demo has a story that failed its test: open, in Todo, with a merged pull request,
+# as `skali-work story fail` leaves one
+failed=$(factory_api POST /repos/demo/plan/issues '{"title":"Send the newsletter"}' | jq .number)
+factory_api POST /orgs/demo/repos '{"name":"app","auto_init":true,"default_branch":"main"}' > /dev/null
+factory_api POST /repos/demo/app/contents/newsletter.txt \
+    '{"content":"bWFkZSB1cAo=","branch":"main","new_branch":"feat/newsletter"}' > /dev/null
+factory_api POST /repos/demo/app/pulls "$(jq -n --arg body "For demo/plan#$failed" \
+    '{title: "feat: send the newsletter", head: "feat/newsletter", base: "main", body: $body}')" > /dev/null
+merge demo/app 1
 
 UI_URL=http://skali-factory.localhost:$FACTORY_UI_PORT GITEA_URL=$base PERSON_PASSWORD=$password \
     pnpm --dir ui exec playwright test || errors=$((errors + 1))
