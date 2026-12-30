@@ -6,7 +6,7 @@ import { Page } from "../app/Page";
 import { ReadError } from "../app/ReadError";
 import { loadBlockers, type Blocker } from "../domain/blockers";
 import { leadOf, loadFeature, textFile } from "../domain/features";
-import { holdsBack } from "../domain/order";
+import { holdsBack, otherFeatureOf } from "../domain/order";
 import { loadStories } from "../domain/stories";
 import { FeatureProgress } from "./FeatureProgress";
 import { FeatureSide } from "./FeatureSide";
@@ -19,9 +19,12 @@ import { StoryPanel } from "./StoryPanel";
 function Blockers({
   blockers,
   holds,
+  where,
 }: {
   blockers: Blocker[];
   holds: (blocker: Blocker) => boolean;
+  // the feature to name after a blocker, when it is not this one
+  where: (blocker: Blocker) => string | null;
 }) {
   if (blockers.length === 0) return null;
   return (
@@ -39,6 +42,7 @@ function Blockers({
           }`}
         >
           {holds(blocker) ? "Waits on" : "After"} {blocker.number} {blocker.title}
+          {where(blocker) && `, in ${where(blocker)}`}
         </a>
       ))}
     </div>
@@ -106,6 +110,10 @@ function FeatureStories({ project, id, stories, its, blockers }: StoriesProps) {
           <Blockers
             blockers={blockers.data?.get(story.number) ?? []}
             holds={(blocker) => holdsBack(project, blocker, all)}
+            // only the chips under a queued story name another feature
+            where={(blocker) =>
+              story.status === "open" ? otherFeatureOf(project, blocker, id, all) : null
+            }
           />
         )}
       />
