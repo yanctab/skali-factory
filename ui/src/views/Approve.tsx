@@ -4,6 +4,7 @@ import type { Gitea } from "../api/gitea";
 import { StatusRing } from "../app/StatusRing";
 import { approve, loadApproval, type Approval, type PullRef } from "../domain/approve";
 import { ActionDialog } from "./ActionDialog";
+import { useTabVisible } from "./useTabVisible";
 
 const button = "h-10 rounded-lg border px-4 font-semibold";
 const primary = `${button} cursor-pointer border-needs-you-button bg-needs-you-button text-on-needs-you disabled:cursor-default disabled:opacity-50`;
@@ -20,11 +21,12 @@ type ButtonProps = {
 export function ApproveButton({ gitea, pull, onApprove }: ButtonProps) {
   const { project, repo, number } = pull;
   const reason = useId();
+  // a row that arrives in a hidden tab waits with its check until it is seen
+  const visible = useTabVisible();
   const approval = useQuery({
     queryKey: ["approval", project, repo, number],
     queryFn: () => loadApproval(gitea, pull),
-    // a check that runs finishes while the page is open
-    refetchInterval: 60_000,
+    enabled: visible,
   });
   const verdict = approval.data?.verdict;
   const why = approval.error

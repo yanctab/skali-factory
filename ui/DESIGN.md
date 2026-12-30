@@ -201,8 +201,18 @@ requests are all drafts is in Building, as for `skali-work feature stories`.
   (`?story=58&project=skali`).
 - The number of rows is beside Needs you in the sidebar, and in the tab's title
   on every page: "(3) skali-factory", and "skali-factory" when nothing waits.
-  It is read anew every minute, also in a tab that is not looked at.
+  In a hidden tab it is read anew once a minute, so that it is seen from
+  another tab.
 - With nothing to do, the page says "Nothing waits on you."
+
+### Refreshing
+
+- Every page reads Gitea anew every 15 seconds while its tab is visible, at
+  once when the tab or its window gets the focus, and right after the
+  developer's own action. A hidden tab reads only what Needs you is made of,
+  once a minute, for the count in its title.
+- A refresh says nothing: no spinner, no "updated" note. What is on the page
+  stays until the new answer is there.
 
 ### Story
 

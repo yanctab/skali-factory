@@ -1,7 +1,7 @@
 # skali-factory
 
 The local software factory: a Gitea that holds the repos, features and
-stories, and an interface of our own on top of it, which is being built.
+stories, and an interface of our own on top of it.
 Work happens here; GitHub gets `main` when you sync it.
 
 ## Start
@@ -47,16 +47,28 @@ The data is in the Docker volumes `skali-factory_data` and
 
 ## The interface
 
-`just dev` also serves our own interface at
-http://skali-factory.localhost:3002, on this machine only. You log in there
-through Gitea, which asks you the first time to approve it. After that the
+`just dev` also serves our own interface.
+
+### Address and login
+
+It is at http://skali-factory.localhost:3002, on this machine only. You log in
+there through Gitea, which asks you the first time to approve it. After that the
 interface logs in by itself for as long as your login in Gitea lasts, also in
-a new tab, until you click Log out. It starts on Needs you: across your
+a new tab, until you click Log out.
+
+The tokens of the login stay in the browser tab and are gone with it; Log out
+drops them. It does not end your login in Gitea: the browser keeps a note that
+you logged out, so that the interface waits for a click on Log in. Why this is
+safe enough on your machine is in `ui/DESIGN.md`.
+
+### What it can do
+
+It starts on Needs you: across your
 projects, the pull requests to approve (open, not drafts, for a story), the
 stories in To test, and the stories that failed their test (open, in Todo,
 with a merged pull request). Of the closed pull requests it reads those that
 changed in the last 90 days. The tab's title has their number, as `(3)
-skali-factory`, read anew every minute. A row opens the story, or leads to
+skali-factory`. A row opens the story, or leads to
 Gitea. A story to test has Pass and Fail with a note, in its row and in its
 panel, which do what `skali-work story pass` and `story fail` do: Pass takes an
 optional note, closes the story and moves it to Done, and is refused while a
@@ -104,10 +116,19 @@ In Needs you, the stories list and the features list, `j` and `k` move to the
 next and the previous row, and Enter opens it. None of these keys does
 anything while you type in a text field.
 
-The tokens of the login stay in the browser tab and are gone with it; Log out
-drops them. It does not end your login in Gitea: the browser keeps a note that
-you logged out, so that the interface waits for a click on Log in. Why this is
-safe enough on your machine is in `ui/DESIGN.md`.
+### It polls Gitea
+
+The pages update by themselves, so that you see the agents' work arrive: every
+15 seconds while the tab is visible, at once when the tab or its window gets the
+focus, and right after what you do there. A hidden tab reads only Needs you,
+once a minute, so that the number in its title stays true.
+
+Polling is a known limit: a change can take 15 seconds to show, and Gitea is
+asked also when nothing changed. Gitea's API has no push channel. The way out
+is a fork of Gitea, or a change offered upstream, that sends changes, for
+example server-sent events on notifications.
+
+### How it is built
 
 It is a React app in `ui/`, designed as `ui/DESIGN.md` says. `just test` runs
 its Vitest tests, and its Playwright tests in Chromium against a Gitea of
