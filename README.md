@@ -56,7 +56,11 @@ projects, the pull requests to approve (open, not drafts, for a story), the
 stories in To test, and the stories that failed their test (open, in Todo,
 with a merged pull request). The tab's title has their number, as `(3)
 skali-factory`, read anew every minute. A row opens the story, or leads to
-Gitea. You see your projects in the sidebar: the organisations you are a
+Gitea. A story to test has Pass and Fail with a note, in its row and in its
+panel, which do what `skali-work story pass` and `story fail` do: Pass takes an
+optional note, closes the story and moves it to Done, and is refused while a
+story that it builds on is open; Fail needs a note, and moves it back to Todo.
+You see your projects in the sidebar: the organisations you are a
 member of that have a `plan` repo. A project shows its features, each a
 milestone of its plan, by number, with how many stories are done, its repos
 and its last update. A feature's page shows its number and title, the first

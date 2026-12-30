@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import type { Gitea } from "../api/gitea";
 import { Page } from "../app/Page";
@@ -8,6 +9,7 @@ import { TypeLetter } from "../app/StoryMarks";
 import { kinds, type InboxItem, type Kind } from "../domain/inbox";
 import type { Project } from "../domain/projects";
 import type { Status } from "../domain/status";
+import { PassFailDialog, Result, VerdictButtons, type Verdict } from "./PassFail";
 import { StoryPanel } from "./StoryPanel";
 import { useInbox } from "./useInbox";
 import { useProjects } from "./useProjects";
@@ -37,7 +39,17 @@ function Note({ item }: { item: InboxItem }) {
   );
 }
 
-function Row({ item, project, index }: { item: InboxItem; project: Project; index: number }) {
+// the story that is being passed or failed
+type Deciding = { item: InboxItem; verdict: Verdict };
+
+type RowProps = {
+  item: InboxItem;
+  project: Project;
+  index: number;
+  onDecide: (deciding: Deciding) => void;
+};
+
+function Row({ item, project, index, onDecide }: RowProps) {
   const panel = useStoryPanel();
   const what = item.pull ? `${item.pull.repo} ${item.pull.number}` : `story ${item.story}`;
   return (
@@ -59,6 +71,11 @@ function Row({ item, project, index }: { item: InboxItem; project: Project; inde
           <span className="truncate">{item.project}</span>
         </span>
       </Link>
+      {item.testable && (
+        <div className="px-2 py-1">
+          <VerdictButtons story={item.story} onChoose={(verdict) => onDecide({ item, verdict })} />
+        </div>
+      )}
       <a
         href={item.url}
         aria-label={`Open in Gitea: ${what}`}
@@ -70,7 +87,13 @@ function Row({ item, project, index }: { item: InboxItem; project: Project; inde
   );
 }
 
-function Items({ items, projects }: { items: InboxItem[]; projects: Project[] }) {
+type ItemsProps = {
+  items: InboxItem[];
+  projects: Project[];
+  onDecide: (deciding: Deciding) => void;
+};
+
+function Items({ items, projects, onDecide }: ItemsProps) {
   return (
     <div className="mt-6 tabular-nums">
       {kinds.map((kind) => {
@@ -87,7 +110,15 @@ function Items({ items, projects }: { items: InboxItem[]; projects: Project[] })
             <ul>
               {its.map((item) => {
                 const index = projects.findIndex((project) => project.name === item.project);
-                return <Row key={item.url} item={item} project={projects[index]} index={index} />;
+                return (
+                  <Row
+                    key={item.url}
+                    item={item}
+                    project={projects[index]}
+                    index={index}
+                    onDecide={onDecide}
+                  />
+                );
               })}
             </ul>
           </section>
@@ -104,9 +135,12 @@ export function Inbox({ gitea, giteaAddress }: { gitea: Gitea; giteaAddress: str
   const [search] = useSearchParams();
   // only a project that is in the sidebar opens a panel
   const asked = projects.data?.find((project) => project.name === search.get("project"));
+  const [deciding, setDeciding] = useState<Deciding | null>(null);
+  const [result, setResult] = useState("");
   const failed = projects.error ? projects : items.error ? items : null;
   return (
     <Page breadcrumb={["skáli"]} inGitea={giteaAddress} title="Needs you">
+      <Result text={result} />
       {failed ? (
         <ReadError
           what="What needs you"
@@ -122,7 +156,25 @@ export function Inbox({ gitea, giteaAddress }: { gitea: Gitea; giteaAddress: str
       ) : items.data.length === 0 ? (
         <p className="mt-2 max-w-md text-secondary">Nothing waits on you.</p>
       ) : (
-        <Items items={items.data} projects={projects.data!} />
+        <Items
+          items={items.data}
+          projects={projects.data!}
+          onDecide={(next) => {
+            setResult("");
+            setDeciding(next);
+          }}
+        />
+      )}
+      {deciding && (
+        <PassFailDialog
+          gitea={gitea}
+          project={deciding.item.project}
+          story={deciding.item.story}
+          title={deciding.item.title}
+          verdict={deciding.verdict}
+          onClose={() => setDeciding(null)}
+          onDone={setResult}
+        />
       )}
       {asked && <StoryPanel gitea={gitea} giteaAddress={giteaAddress} project={asked.name} />}
     </Page>

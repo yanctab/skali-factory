@@ -9,6 +9,7 @@ const story = (number: number, rest: Partial<Story>): Story => ({
   number,
   title: `Story ${number}`,
   status: "open",
+  testable: false,
   type: "story",
   repo: "app",
   feature: signUp,

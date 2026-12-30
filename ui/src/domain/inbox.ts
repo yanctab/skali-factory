@@ -2,6 +2,7 @@ import type { Gitea } from "../api/gitea";
 import { shownTitle } from "./pulls";
 import { loadPlaces, typeOf, type StoryType } from "./stories";
 import { pullsOf, storyStatus } from "./status";
+import { testable } from "./testing";
 
 // what the developer has to do, in the order that it is shown
 export const kinds = ["approve", "test", "sent-back"] as const;
@@ -17,6 +18,8 @@ export type InboxItem = {
   type: StoryType | null;
   // where the item is in Gitea
   url: string;
+  // whether its story can be passed or failed, on an item that is to test
+  testable?: boolean;
   // the pull request that is to approve
   pull?: { repo: string; number: number };
 };
@@ -87,6 +90,7 @@ export function inbox(pulls: Found[], issues: Found[], boards: Boards): InboxIte
       title: issue.title,
       type: typeOf(issue),
       url: issue.html_url,
+      ...(kind === "test" && { testable: testable(issue, column) }),
     });
   }
   return items.sort(
