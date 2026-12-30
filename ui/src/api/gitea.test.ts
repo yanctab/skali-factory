@@ -25,3 +25,18 @@ describe("an error from Gitea", () => {
     await expect(gitea.get("/user")).rejects.toThrow("502");
   });
 });
+
+describe("a list", () => {
+  const one = (id: number) => ({ id });
+  const full = Array.from({ length: 50 }, (_, index) => one(index));
+  const paged = (...pages: unknown[]) => answering(() => Response.json(pages.shift()));
+
+  it("is every page of it", async () => {
+    await expect(paged(full, [one(50)]).list("/things")).resolves.toEqual([...full, one(50)]);
+  });
+
+  // as Gitea answers for the timeline of a story with no events
+  it("is empty when Gitea answers null", async () => {
+    await expect(paged(null).list("/things")).resolves.toEqual([]);
+  });
+});
