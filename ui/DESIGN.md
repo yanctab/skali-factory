@@ -348,8 +348,12 @@ login without Gitea asking, if the developer's browser opens its page.
 - It asks first, in a small dialog: the commit's title, which is the pull
   request's with its number, where the story goes, "Review to Testing", and the
   commit message, which can be changed. It starts as the opening summary of the
-  pull request's text: the paragraphs before the first heading, list, image,
-  table, code, quote or HTML. Ctrl Enter (⌘ Enter) in the dialog is the same as
+  pull request's text, the paragraphs before the first heading, list, image,
+  table, code, quote or HTML, or else as its first paragraph, such as the one
+  under a heading. That first paragraph is never a tool's footer, such as
+  "Generated with Claude Code". Its lines `For <project>/plan#N` end the message, after a
+  blank line. Comments are left out. A text with no paragraph and no such line
+  gives an empty message. Ctrl Enter (⌘ Enter) in the dialog is the same as
   its button.
 - It approves the pull request, squash-merges it, removes its branch and moves
   its story's card to _To test_. The story stays open. The result is one line:
