@@ -101,6 +101,43 @@ test("a blocker that is closed is shown, and not marked", async ({ page }) => {
   await expect(blocker).toHaveAttribute("href", issue(2));
 });
 
+test("a queued story's blocker from another feature is named with that feature", async ({
+  page,
+}) => {
+  // the sign-up form also waits on a story of another feature, and on an issue of a repo
+  await page.route("**/api/v1/repos/club/plan/issues/1/dependencies*", (route) =>
+    route.fulfill({
+      json: [
+        { number: 2, title: "Member table", html_url: issue(2), state: "closed" },
+        { number: 3, title: "Payment is taken twice", html_url: issue(3), state: "open" },
+        {
+          number: 1,
+          title: "Bank key",
+          html_url: `${process.env.GITEA_URL}/club/app/issues/1`,
+          state: "open",
+        },
+      ],
+    }),
+  );
+  await openFeature(page, "Members can sign up");
+  await expect(region(page, "Queued").getByRole("link", { name: /^(After|Waits on) / })).toHaveText(
+    ["Waits on 1 Bank key", "After 2 Member table", "Waits on 3 Payment is taken twice, in F3"],
+  );
+});
+
+test("outside the queued list, a blocker of another feature reads as before", async ({ page }) => {
+  // the bug in Building waits on a story of another feature
+  await page.route("**/api/v1/repos/club/plan/issues/3/dependencies*", (route) =>
+    route.fulfill({
+      json: [{ number: 1, title: "Sign-up form", html_url: issue(1), state: "open" }],
+    }),
+  );
+  await openFeature(page, "Members can pay");
+  await expect(region(page, "Building").getByRole("link", { name: /Sign-up form/ })).toHaveText(
+    "Waits on 1 Sign-up form",
+  );
+});
+
 const notes = [
   ["Members can pay", "Review", "Pay by bank transfer", /Payment is taken twice/],
   ["Members can sign up", "Queued", "Sign-up form", /Member table/],
