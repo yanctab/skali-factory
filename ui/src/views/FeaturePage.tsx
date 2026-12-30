@@ -109,7 +109,8 @@ function FeatureStories({ project, id, stories, its, blockers }: StoriesProps) {
         below={(story) => (
           <Blockers
             blockers={blockers.data?.get(story.number) ?? []}
-            holds={(blocker) => holdsBack(project, blocker, all)}
+            // a shipped story waits on nothing, also while its blocker is not merged
+            holds={(blocker) => story.status !== "done" && holdsBack(project, blocker, all)}
             where={(blocker) => otherFeatureOf(project, blocker, id, all)}
           />
         )}

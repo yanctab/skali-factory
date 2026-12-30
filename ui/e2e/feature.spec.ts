@@ -125,12 +125,27 @@ test("a queued story's blocker from another feature is named with that feature",
   );
 });
 
-// each station's story also waits on a story of another feature, and on one of its own
+test("a shipped story's open blocker is shown as after it, not marked", async ({ page }) => {
+  // the member table is shipped, and the bug that its dependency names is still open
+  await page.route("**/api/v1/repos/club/plan/issues/2/dependencies*", (route) =>
+    route.fulfill({
+      json: [{ number: 3, title: "Payment is taken twice", html_url: issue(3), state: "open" }],
+    }),
+  );
+  await openFeature(page, "Members can sign up");
+  // Shipped is folded at first
+  await region(page, "Shipped").getByRole("heading", { name: "Shipped" }).click();
+  const blocker = region(page, "Shipped").getByRole("link", { name: /Payment is taken twice/ });
+  await expect(blocker).toHaveText("After 3 Payment is taken twice, in F3");
+  await expect(blocker).not.toHaveClass(/rounded-full/);
+});
+
+// each station's story also has a blocker of another feature, and one of its own
 const stations = [
-  ["Members can pay", "Review", 5, [1, 3], [", in F1", ""]],
-  ["Members can pay", "Testing", 4, [1, 3], [", in F1", ""]],
-  ["Members can pay", "Building", 3, [1, 4], [", in F1", ""]],
-  ["Members can sign up", "Shipped", 2, [1, 3], ["", ", in F3"]],
+  ["Members can pay", "Review", 5, [1, 3], ["Waits on", "Waits on"], [", in F1", ""]],
+  ["Members can pay", "Testing", 4, [1, 3], ["Waits on", "Waits on"], [", in F1", ""]],
+  ["Members can pay", "Building", 3, [1, 4], ["Waits on", "After"], [", in F1", ""]],
+  ["Members can sign up", "Shipped", 2, [1, 3], ["After", "After"], ["", ", in F3"]],
 ] as const;
 
 const titles: Record<number, string> = {
@@ -139,7 +154,7 @@ const titles: Record<number, string> = {
   4: "Pay with a real card",
 };
 
-for (const [feature, station, story, blockers, features] of stations) {
+for (const [feature, station, story, blockers, verbs, features] of stations) {
   test(`under ${station}, only a blocker of another feature is named with its feature`, async ({
     page,
   }) => {
@@ -160,9 +175,7 @@ for (const [feature, station, story, blockers, features] of stations) {
     await expect(
       region(page, station).getByRole("link", { name: /^(After|Waits on) / }),
     ).toHaveText(
-      blockers.map(
-        (number, at) => new RegExp(`^(After|Waits on) ${number} ${titles[number]}${features[at]}$`),
-      ),
+      blockers.map((number, at) => `${verbs[at]} ${number} ${titles[number]}${features[at]}`),
     );
   });
 }
