@@ -110,10 +110,7 @@ function FeatureStories({ project, id, stories, its, blockers }: StoriesProps) {
           <Blockers
             blockers={blockers.data?.get(story.number) ?? []}
             holds={(blocker) => holdsBack(project, blocker, all)}
-            // only the chips under a queued story name another feature
-            where={(blocker) =>
-              story.status === "open" ? otherFeatureOf(project, blocker, id, all) : null
-            }
+            where={(blocker) => otherFeatureOf(project, blocker, id, all)}
           />
         )}
       />
