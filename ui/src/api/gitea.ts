@@ -5,19 +5,28 @@ export type Gitea = ReturnType<typeof createGitea>;
 const pageSize = 50;
 
 export function createGitea(fetch: typeof window.fetch, accessToken: () => Promise<string>) {
-  async function request(path: string) {
+  async function request(path: string, method?: string, body?: unknown) {
     return fetch(`/api/v1${path}`, {
-      headers: { Authorization: `Bearer ${await accessToken()}` },
+      method,
+      headers: {
+        Authorization: `Bearer ${await accessToken()}`,
+        ...(body !== undefined && { "Content-Type": "application/json" }),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
     });
   }
 
   // throws what Gitea says, when it refuses
-  async function read<T>(response: Response) {
+  async function accept(response: Response) {
     if (!response.ok) {
       // not every failure comes from Gitea, so the answer may not be JSON
       const body = await response.json().catch(() => ({}));
       throw new Error(body.message || `Gitea answered with error ${response.status}`);
     }
+  }
+
+  async function read<T>(response: Response) {
+    await accept(response);
     return (await response.json()) as T;
   }
 
@@ -43,6 +52,11 @@ export function createGitea(fetch: typeof window.fetch, accessToken: () => Promi
     async find<T>(path: string) {
       const response = await request(path);
       return response.status === 404 ? null : read<T>(response);
+    },
+
+    // changes something, and does not read what Gitea answers
+    async send(method: "POST" | "PATCH", path: string, body?: unknown) {
+      await accept(await request(path, method, body));
     },
   };
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 import type { Gitea } from "../api/gitea";
@@ -10,6 +10,7 @@ import { holdsBack, otherFeatureOf } from "../domain/order";
 import { loadStories, stations, type Story } from "../domain/stories";
 import { labelFilter, labelWords, loadStory, type Label } from "../domain/story";
 import type { Check, StoryPull } from "../domain/pulls";
+import { PassFailDialog, Result, VerdictButtons, type Verdict } from "./PassFail";
 import { useStoryPanel } from "./useStoryPanel";
 
 type Props = { gitea: Gitea; giteaAddress: string; project: string };
@@ -218,6 +219,8 @@ function Panel({ gitea, giteaAddress, project, number, onClose }: PanelProps) {
     enabled: story !== undefined,
   });
   const error = stories.error ?? details.error;
+  const [verdict, setVerdict] = useState<Verdict | null>(null);
+  const [result, setResult] = useState("");
 
   useEffect(() => {
     const from = document.activeElement as HTMLElement | null;
@@ -288,6 +291,36 @@ function Panel({ gitea, giteaAddress, project, number, onClose }: PanelProps) {
                 </ul>
               )}
             </div>
+          )}
+          <Result text={result} />
+          {story?.testable && (
+            // turquoise, since it waits on the developer
+            <div className="mt-5 flex flex-wrap items-center gap-3 rounded-[10px] border border-needs-you bg-raised p-3">
+              <p className="mr-auto">
+                {story.type === "test" ? "Test by hand" : "Waits on your test"}
+              </p>
+              <VerdictButtons
+                story={number}
+                onChoose={(next) => {
+                  setResult("");
+                  setVerdict(next);
+                }}
+              />
+            </div>
+          )}
+          {story?.status === "to-test" && !story.testable && (
+            <p className="mt-5 text-secondary">No Pass or Fail: its card is not in To test.</p>
+          )}
+          {verdict && story && (
+            <PassFailDialog
+              gitea={gitea}
+              project={project}
+              story={number}
+              title={story.title}
+              verdict={verdict}
+              onClose={() => setVerdict(null)}
+              onDone={setResult}
+            />
           )}
           {error ? (
             <ReadError

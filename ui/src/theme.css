@@ -20,6 +20,9 @@
   --testing: #a9c8e8;
   --shipped: #7cc79f;
   --shipped-bar: #4e9e78;
+  /* the Pass button, the same in light */
+  --pass: #4e9e78;
+  --on-pass: #04170e;
   --queued-bar: #4a4e57;
   --building-bar: #4f78bf;
   --testing-bar: #7fa3c6;
@@ -80,6 +83,8 @@
   --color-testing: var(--testing);
   --color-shipped: var(--shipped);
   --color-shipped-bar: var(--shipped-bar);
+  --color-pass: var(--pass);
+  --color-on-pass: var(--on-pass);
   --color-queued-bar: var(--queued-bar);
   --color-building-bar: var(--building-bar);
   --color-testing-bar: var(--testing-bar);
@@ -239,5 +244,23 @@
   /* the page behind does not scroll; its place is kept */
   html:has(.story-panel[open]) {
     overflow: hidden;
+  }
+}
+
+/* the note of a pass or a fail, over the page or the panel */
+@layer components {
+  .verdict-dialog {
+    width: min(28rem, 100vw - 1.5rem);
+    margin: auto;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--pane);
+    color: var(--text);
+    box-shadow: 0 24px 60px var(--pane-shadow);
+  }
+
+  .verdict-dialog::backdrop {
+    background: color-mix(in srgb, var(--ground) 65%, transparent);
   }
 }

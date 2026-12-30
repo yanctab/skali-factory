@@ -327,8 +327,19 @@ login without Gitea asking, if the developer's browser opens its page.
   "It conflicts with main", "It is a draft", "It has not been checked".
 - **Request changes** opens a field for what the agent should change, and
   sends it with "Send and set back to draft".
-- **Pass** and **Fail with a note** are on a story in Testing. Fail needs the
-  note.
+- **Pass** and **Fail with a note** are on a story in Testing, in its row on
+  Needs you and in its panel, only while its card is in _To test_.
+  `skali-work story pass` and `story fail` also take a manual test in _In
+  progress_; the interface does not, since it shows that as Building. A story
+  in Testing with its card elsewhere has no buttons, and its panel says why:
+  "No Pass or Fail: its card is not in To test."
+  Each asks for a note in a small dialog that shows where the story
+  goes, "Testing to Shipped" or "Testing to Queued". Fail needs the note. While
+  a story that it builds on is open, the dialog names it and Pass is off. The
+  result is one line: "Passed: story 58.", "Failed: story 58 is back in
+  Queued."
+- The Pass button is `#4E9E78` with `#04170E` in both themes, with a border in
+  the Shipped colour; Fail is the secondary button.
 - After an action the screen shows the result at once: the story moves on the
   line, the row leaves Needs you, the activity gets a line.
 

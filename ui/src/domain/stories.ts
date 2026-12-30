@@ -1,6 +1,7 @@
 import type { Gitea } from "../api/gitea";
 import { repoOf } from "./features";
 import { places, pullsOf, storyStatus, type Status } from "./status";
+import { testable } from "./testing";
 
 export const storyTypes = ["story", "bug", "test"] as const;
 
@@ -10,6 +11,8 @@ export type Story = {
   number: number;
   title: string;
   status: Status;
+  // whether it can be passed or failed now
+  testable: boolean;
   // what a label of it says, or null when none does
   type: StoryType | null;
   repo: string | null;
@@ -73,8 +76,8 @@ export function shares(stories: Story[]) {
   }));
 }
 
-// where each story is on the board "Stories", which `just project` makes
-export async function loadPlaces(gitea: Gitea, project: string) {
+// The board "Stories", which `just project` makes, with what is in its columns.
+export async function loadBoard(gitea: Gitea, project: string) {
   const boards = await gitea.list<Board>(`/orgs/${project}/projects?state=open`);
   const board = boards.find((board) => board.title === "Stories");
   if (!board) {
@@ -84,17 +87,23 @@ export async function loadPlaces(gitea: Gitea, project: string) {
   }
   const path = `/orgs/${project}/projects/${board.id}/columns`;
   const columns = await gitea.list<Column>(path);
-  return places(
-    await Promise.all(
+  return {
+    path,
+    columns: await Promise.all(
       columns.map(async (column) => ({
+        id: column.id,
         title: column.title,
         issues: await gitea.list<{ number: number; repository: { full_name: string } }>(
           `${path}/${column.id}/issues`,
         ),
       })),
     ),
-    `${project}/plan`,
-  );
+  };
+}
+
+// where each story is on the board
+export async function loadPlaces(gitea: Gitea, project: string) {
+  return places((await loadBoard(gitea, project)).columns, `${project}/plan`);
 }
 
 export async function loadStories(gitea: Gitea, project: string): Promise<Story[]> {
@@ -117,6 +126,7 @@ export async function loadStories(gitea: Gitea, project: string): Promise<Story[
         number: issue.number,
         title: issue.title,
         status: storyStatus(issue, column.get(issue.number), pulls),
+        testable: testable(issue, column.get(issue.number)),
         type: typeOf(issue),
         repo: repoOf(issue) ?? null,
         feature: issue.milestone && { id: issue.milestone.id, title: issue.milestone.title },
