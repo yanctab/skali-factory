@@ -125,18 +125,47 @@ test("a queued story's blocker from another feature is named with that feature",
   );
 });
 
-test("outside the queued list, a blocker of another feature reads as before", async ({ page }) => {
-  // the bug in Building waits on a story of another feature
-  await page.route("**/api/v1/repos/club/plan/issues/3/dependencies*", (route) =>
-    route.fulfill({
-      json: [{ number: 1, title: "Sign-up form", html_url: issue(1), state: "open" }],
-    }),
-  );
-  await openFeature(page, "Members can pay");
-  await expect(region(page, "Building").getByRole("link", { name: /Sign-up form/ })).toHaveText(
-    "Waits on 1 Sign-up form",
-  );
-});
+// each station's story also waits on a story of another feature, and on one of its own
+const stations = [
+  ["Members can pay", "Review", 5, [1, 3], [", in F1", ""]],
+  ["Members can pay", "Testing", 4, [1, 3], [", in F1", ""]],
+  ["Members can pay", "Building", 3, [1, 4], [", in F1", ""]],
+  ["Members can sign up", "Shipped", 2, [1, 3], ["", ", in F3"]],
+] as const;
+
+const titles: Record<number, string> = {
+  1: "Sign-up form",
+  3: "Payment is taken twice",
+  4: "Pay with a real card",
+};
+
+for (const [feature, station, story, blockers, features] of stations) {
+  test(`under ${station}, only a blocker of another feature is named with its feature`, async ({
+    page,
+  }) => {
+    await page.route(`**/api/v1/repos/club/plan/issues/${story}/dependencies*`, (route) =>
+      route.fulfill({
+        json: blockers.map((number) => ({
+          number,
+          title: titles[number],
+          html_url: issue(number),
+          state: "open",
+        })),
+      }),
+    );
+    await openFeature(page, feature);
+    // Shipped is folded at first
+    if (station === "Shipped")
+      await region(page, station).getByRole("heading", { name: station }).click();
+    await expect(
+      region(page, station).getByRole("link", { name: /^(After|Waits on) / }),
+    ).toHaveText(
+      blockers.map(
+        (number, at) => new RegExp(`^(After|Waits on) ${number} ${titles[number]}${features[at]}$`),
+      ),
+    );
+  });
+}
 
 const notes = [
   ["Members can pay", "Review", "Pay by bank transfer", /Payment is taken twice/],

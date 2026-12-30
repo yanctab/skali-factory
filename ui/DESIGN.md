@@ -279,8 +279,8 @@ The five **stations** are the same on every screen:
     the columns.
 - Its stories by station, as on Stories, each with what blocks it. By the same
   rule: "Waits on 3 …", marked, while the blocker's work is not merged, and a
-  grey "After 3 …" once it is, also while it is in testing. Under a queued
-  story, a blocker of another feature ends in ", in F1".
+  grey "After 3 …" once it is, also while it is in testing. A blocker of
+  another feature ends in ", in F1".
 - **The text**: the feature's file (`features/F9.md`), its first part, and
   "Read the whole text".
 - On the right: what needs you in this feature, the agents at work, its
