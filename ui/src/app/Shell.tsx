@@ -1,5 +1,6 @@
 import { NavLink, Outlet } from "react-router";
 import type { Gitea } from "../api/gitea";
+import { CommandPalette } from "../components/CommandPalette";
 import { useInbox } from "../views/useInbox";
 import { useProjects } from "../views/useProjects";
 import { ProjectList } from "./ProjectList";
@@ -15,8 +16,9 @@ export function Shell({ gitea, onLogOut }: Props) {
   return (
     <div className="grid min-h-screen grid-cols-1 content-start gap-3 p-3 md:grid-cols-[15rem_minmax(0,1fr)] md:content-stretch">
       <aside className="flex flex-col gap-5 pt-2">
-        <div className="px-2">
+        <div className="flex items-center justify-between px-2">
           <Wordmark />
+          <CommandPalette gitea={gitea} projects={projects.data ?? []} />
         </div>
         <nav aria-label="Overview">
           <NavLink

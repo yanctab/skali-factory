@@ -4,6 +4,7 @@ import type { Gitea } from "../api/gitea";
 import { day } from "../app/day";
 import { Page } from "../app/Page";
 import { ReadError } from "../app/ReadError";
+import { useListKeys } from "../app/useListKeys";
 import { loadFeatures, type Feature } from "../domain/features";
 
 type RowProps = { feature: Feature; to: string; inGitea: string };
@@ -12,6 +13,7 @@ function Row({ feature, to, inGitea }: RowProps) {
   const shipped = feature.total ? (100 * feature.done) / feature.total : 0;
   const page = (
     <Link
+      data-row
       to={to}
       className="group grid min-h-11 min-w-0 flex-1 items-center gap-x-6 gap-y-2 px-2 py-3 hover:bg-hover lg:grid-cols-[minmax(0,1fr)_10rem_8rem_10rem]"
     >
@@ -64,6 +66,7 @@ function Row({ feature, to, inGitea }: RowProps) {
 
 export function Features({ gitea, giteaAddress }: { gitea: Gitea; giteaAddress: string }) {
   const project = useParams().project!;
+  useListKeys();
   const features = useQuery({
     queryKey: ["features", project],
     queryFn: () => loadFeatures(gitea, project),

@@ -85,6 +85,14 @@ pr check` wrote on its newest commit. Its chips lead to the feature's page,
 and to the stories with the same label. Under the comments is a box to write one,
 which Gitea keeps under your name.
 
+Ctrl K (⌘K on a Mac), or the button at the top of the sidebar, opens the
+command menu from any page. It finds the stories, features and projects of all
+your projects by the words of their titles or by number (`58`, `F9`), and
+Enter goes there.
+In Needs you, the stories list and the features list, `j` and `k` move to the
+next and the previous row, and Enter opens it. None of these keys does
+anything while you type in a text field.
+
 The tokens of the login stay in the browser tab and are gone with it; Log out
 drops them. It does not end your login in Gitea: the browser keeps a note that
 you logged out, so that the interface waits for a click on Log in. Why this is
