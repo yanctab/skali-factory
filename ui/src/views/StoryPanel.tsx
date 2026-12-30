@@ -7,7 +7,7 @@ import { ReadError } from "../app/ReadError";
 import { StatusRing } from "../app/StatusRing";
 import type { Approval } from "../domain/approve";
 import type { Blocker } from "../domain/blockers";
-import { holdsBack, otherFeatureOf } from "../domain/order";
+import { otherFeatureOf, waitsOn } from "../domain/order";
 import { loadStories, stations, type Story } from "../domain/stories";
 import { labelFilter, labelWords, loadStory, type Label } from "../domain/story";
 import type { Check, StoryPull } from "../domain/pulls";
@@ -361,7 +361,7 @@ function Panel({ gitea, giteaAddress, project, number, onClose }: PanelProps) {
             <Details
               read={details.data}
               status={story!.status}
-              holds={(blocker) => holdsBack(project, blocker, all)}
+              holds={(blocker) => waitsOn(project, story!, blocker, all)}
               where={(blocker) => otherFeatureOf(project, blocker, story!.feature?.id, all)}
               action={(pull) => (
                 <ApproveButton

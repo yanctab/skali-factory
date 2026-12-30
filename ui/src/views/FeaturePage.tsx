@@ -6,7 +6,7 @@ import { Page } from "../app/Page";
 import { ReadError } from "../app/ReadError";
 import { loadBlockers, type Blocker } from "../domain/blockers";
 import { leadOf, loadFeature, textFile } from "../domain/features";
-import { holdsBack, otherFeatureOf } from "../domain/order";
+import { otherFeatureOf, waitsOn } from "../domain/order";
 import { loadStories } from "../domain/stories";
 import { FeatureProgress } from "./FeatureProgress";
 import { FeatureSide } from "./FeatureSide";
@@ -109,8 +109,7 @@ function FeatureStories({ project, id, stories, its, blockers }: StoriesProps) {
         below={(story) => (
           <Blockers
             blockers={blockers.data?.get(story.number) ?? []}
-            // a shipped story waits on nothing, also while its blocker is not merged
-            holds={(blocker) => story.status !== "done" && holdsBack(project, blocker, all)}
+            holds={(blocker) => waitsOn(project, story, blocker, all)}
             where={(blocker) => otherFeatureOf(project, blocker, id, all)}
           />
         )}

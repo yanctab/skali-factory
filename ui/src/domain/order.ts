@@ -32,6 +32,17 @@ export function holdsBack(project: string, blocker: Blocker, stories: Map<number
   return story ? story.status !== "done" && story.status !== "to-test" : blocker.open;
 }
 
+// whether a story is shown to wait on a blocker of its own: a shipped one waits
+// on nothing, also while the blocker's work is not merged
+export function waitsOn(
+  project: string,
+  story: Story,
+  blocker: Blocker,
+  stories: Map<number, Story>,
+) {
+  return story.status !== "done" && holdsBack(project, blocker, stories);
+}
+
 // The order of work of a feature: its stories that are not shipped and wait on
 // a story, or are waited on, in columns by what still holds them back. As for
 // `skali-work`, a blocker holds a story back until its work is merged.
