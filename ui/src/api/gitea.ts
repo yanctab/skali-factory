@@ -40,9 +40,11 @@ export function createGitea(fetch: typeof window.fetch, accessToken: () => Promi
       const all: T[] = [];
       const query = path.includes("?") ? "&" : "?";
       for (let page = 1; ; page++) {
-        const items = await read<T[]>(
-          await request(`${path}${query}limit=${pageSize}&page=${page}`),
-        );
+        // `null`, not `[]`, is what it answers for a timeline with no events
+        const items =
+          (await read<T[] | null>(
+            await request(`${path}${query}limit=${pageSize}&page=${page}`),
+          )) ?? [];
         all.push(...items);
         if (items.length < pageSize) return all;
       }
