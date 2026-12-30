@@ -356,8 +356,15 @@ login without Gitea asking, if the developer's browser opens its page.
   "Merged into main: app 1. Story 5's card is in To test." When a step fails,
   the dialog stays and lists every step as done, failed, with what Gitea said,
   or not done. Nothing is tried again by itself.
-- **Request changes** opens a field for what the agent should change, and
-  sends it with "Send and set back to draft".
+- **Request changes** is the secondary button left of Approve and merge, on
+  each open pull request that is not a draft, whatever its check says. It opens
+  a small dialog with a field for what the agent should change, which must be
+  filled in, and sends it with "Send and set back to draft": a review that
+  requests changes, and then the title gets "WIP:", as `gt pr ready --undo`
+  does. No key sends it. The result is one line: "Changes requested: app 1 is
+  back to draft." The pull request leaves Needs you, and the story stays in
+  Review. When a step fails, the dialog stays and lists the steps, as for
+  Approve and merge.
 - **Pass** and **Fail with a note** are on a story in Testing, in its row on
   Needs you and in its panel, only while its card is in _To test_.
   `skali-work story pass` and `story fail` also take a manual test in _In

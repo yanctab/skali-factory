@@ -7,12 +7,14 @@ import { ReadError } from "../app/ReadError";
 import { StatusRing } from "../app/StatusRing";
 import { useListKeys } from "../app/useListKeys";
 import { TypeLetter } from "../app/StoryMarks";
-import type { Approval } from "../domain/approve";
+import type { Approval, PullRef } from "../domain/approve";
 import { kinds, type InboxItem, type Kind } from "../domain/inbox";
 import type { Project } from "../domain/projects";
 import type { Status } from "../domain/status";
-import { ApproveButton, ApproveDialog } from "./Approve";
+import { ApproveDialog } from "./Approve";
 import { PassFailDialog, Result, VerdictButtons, type Verdict } from "./PassFail";
+import { PullActions } from "./PullActions";
+import { RequestChangesDialog } from "./RequestChanges";
 import { StoryPanel } from "./StoryPanel";
 import { useInbox } from "./useInbox";
 import { useProjects } from "./useProjects";
@@ -49,6 +51,7 @@ type Actions = {
   gitea: Gitea;
   onDecide: (deciding: Deciding) => void;
   onApprove: (approval: Approval) => void;
+  onRequestChanges: (pull: PullRef) => void;
 };
 
 type RowProps = Actions & {
@@ -57,7 +60,7 @@ type RowProps = Actions & {
   index: number;
 };
 
-function Row({ item, project, index, gitea, onDecide, onApprove }: RowProps) {
+function Row({ item, project, index, gitea, onDecide, onApprove, onRequestChanges }: RowProps) {
   const panel = useStoryPanel();
   const what = item.pull ? `${item.pull.repo} ${item.pull.number}` : `story ${item.story}`;
   return (
@@ -86,11 +89,13 @@ function Row({ item, project, index, gitea, onDecide, onApprove }: RowProps) {
         </div>
       )}
       {item.pull && (
-        <div className="ml-auto w-56 px-2 py-1.5">
-          <ApproveButton
+        <div className="ml-auto px-2 py-1.5">
+          <PullActions
             gitea={gitea}
             pull={{ project: item.project, ...item.pull }}
+            draft={false}
             onApprove={onApprove}
+            onRequestChanges={onRequestChanges}
           />
         </div>
       )}
@@ -154,6 +159,7 @@ export function Inbox({ gitea, giteaAddress }: { gitea: Gitea; giteaAddress: str
   const asked = projects.data?.find((project) => project.name === search.get("project"));
   const [deciding, setDeciding] = useState<Deciding | null>(null);
   const [approving, setApproving] = useState<Approval | null>(null);
+  const [returning, setReturning] = useState<PullRef | null>(null);
   const [result, setResult] = useState("");
   const failed = projects.error ? projects : items.error ? items : null;
   useListKeys();
@@ -183,6 +189,10 @@ export function Inbox({ gitea, giteaAddress }: { gitea: Gitea; giteaAddress: str
             setResult("");
             setApproving(next);
           }}
+          onRequestChanges={(next) => {
+            setResult("");
+            setReturning(next);
+          }}
           onDecide={(next) => {
             setResult("");
             setDeciding(next);
@@ -205,6 +215,14 @@ export function Inbox({ gitea, giteaAddress }: { gitea: Gitea; giteaAddress: str
           gitea={gitea}
           approval={approving}
           onClose={() => setApproving(null)}
+          onDone={setResult}
+        />
+      )}
+      {returning && (
+        <RequestChangesDialog
+          gitea={gitea}
+          pull={returning}
+          onClose={() => setReturning(null)}
           onDone={setResult}
         />
       )}

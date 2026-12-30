@@ -67,6 +67,10 @@ and its check passed on its newest commit with the main of now; otherwise it
 says why. It asks for the commit message, approves, squash-merges under the pull
 request's title, removes the branch and moves the story's card to To test. The
 story stays open. When a step fails, it shows which were done.
+Beside it, on a pull request that is not a draft, is Request changes. It asks
+for a comment, sends it as a review that requests changes, and turns the pull
+request into a draft, as `gt pr ready --undo` does, so that the agent takes it
+up again. The pull request leaves Needs you.
 You see your projects in the sidebar: the organisations you are a
 member of that have a `plan` repo. A project shows its features, each a
 milestone of its plan, by number, with how many stories are done, its repos
