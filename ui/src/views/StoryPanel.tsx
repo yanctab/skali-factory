@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 import type { Gitea } from "../api/gitea";
@@ -10,6 +10,7 @@ import { holdsBack, otherFeatureOf } from "../domain/order";
 import { loadStories, stations, type Story } from "../domain/stories";
 import { labelFilter, labelWords, loadStory, type Label } from "../domain/story";
 import type { Check, StoryPull } from "../domain/pulls";
+import { CommentForm } from "./CommentForm";
 import { PassFailDialog, Result, VerdictButtons, type Verdict } from "./PassFail";
 import { useStoryPanel } from "./useStoryPanel";
 
@@ -117,10 +118,12 @@ type DetailsProps = {
   holds: (blocker: Blocker) => boolean;
   // the feature of a blocker that is not in the story's
   where: (blocker: Blocker) => string | null;
+  // the box to write a comment in, at the end
+  comment: ReactNode;
 };
 
 // what Gitea holds about the story, in the order that the developer needs it
-function Details({ read, status, holds, where }: DetailsProps) {
+function Details({ read, status, holds, where, comment }: DetailsProps) {
   return (
     <>
       {read.blockers.length > 0 && (
@@ -188,6 +191,7 @@ function Details({ read, status, holds, where }: DetailsProps) {
             ))}
           </ul>
         )}
+        {comment}
       </section>
     </>
   );
@@ -221,6 +225,8 @@ function Panel({ gitea, giteaAddress, project, number, onClose }: PanelProps) {
   const error = stories.error ?? details.error;
   const [verdict, setVerdict] = useState<Verdict | null>(null);
   const [result, setResult] = useState("");
+  // kept here, so that it outlasts a read of the story that fails
+  const [draft, setDraft] = useState("");
 
   useEffect(() => {
     const from = document.activeElement as HTMLElement | null;
@@ -340,6 +346,15 @@ function Panel({ gitea, giteaAddress, project, number, onClose }: PanelProps) {
               status={story!.status}
               holds={(blocker) => holdsBack(project, blocker, all)}
               where={(blocker) => otherFeatureOf(project, blocker, story!.feature?.id, all)}
+              comment={
+                <CommentForm
+                  gitea={gitea}
+                  project={project}
+                  story={number}
+                  text={draft}
+                  onChange={setDraft}
+                />
+              }
             />
           )}
         </div>
