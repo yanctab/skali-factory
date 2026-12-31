@@ -10,9 +10,17 @@
 #
 # Usage: desk.sh               start the session and attach to it
 #        desk.sh --no-attach   start it in the background
-#        desk.sh --stop        close the session and every Claude session in
-#                              it: shows them, and asks
-#        desk.sh --stop --yes  close it without asking
+#        desk.sh --stop        close the session: shows the panes, asks, then
+#                              exits each Claude when it is idle and closes
+#                              the session when all have exited
+#        desk.sh --stop --wait <seconds>
+#                              wait that long for them (600); then it shows
+#                              which still run, and asks whether to close
+#        desk.sh --stop --now  close it at once, also a Claude that works
+#        desk.sh --stop --yes  do not ask; after the wait, leave it open
+#
+# Wind the sessions down first: the orchestrating session stops them and
+# writes down where each one stopped. --stop only closes them.
 
 set -euo pipefail
 
@@ -67,21 +75,113 @@ declare -A LAYOUTS=(
   [1]="4a5c,426x72,0,0[426x10,0,0,3,426x15,0,11,16,426x20,0,27{213x20,0,27,8,212x20,214,27,13},426x24,0,48{213x24,0,48,9,212x24,214,48,15}]"
 )
 
-attach=1 stop=0 yes=0
-for arg in "$@"; do
-  case "$arg" in
+attach=1 stop=0 yes=0 now=0 wait_s=600
+while (( $# > 0 )); do
+  case "$1" in
     --no-attach) attach=0 ;;
     --stop) stop=1 ;;
     --yes) yes=1 ;;
+    --now) now=1 ;;
+    --wait)
+      if [[ ! "${2:-}" =~ ^[0-9]+$ ]]; then
+        echo "skali-desk: --wait needs a number of seconds" >&2
+        exit 2
+      fi
+      wait_s="$2"
+      shift
+      ;;
     *)
-      echo "skali-desk: unknown option $arg (see the top of $0)" >&2
+      echo "skali-desk: unknown option $1 (see the top of $0)" >&2
       exit 2
       ;;
   esac
+  shift
 done
 
-# Close the session: tmux ends every pane, and the Claude in it. A Claude
-# session keeps its conversation, so `claude --resume` finds it again.
+# ask <question>: true when the developer answers yes. --yes answers it.
+ask() {
+  local answer
+  [[ $yes == 1 ]] && return 0
+  if ! read -r -p "$1 [y/N] " answer </dev/tty; then
+    echo "skali-desk: no answer; nothing closed." >&2
+    exit 1
+  fi
+  [[ "$answer" == [yY]* ]]
+}
+
+pane_name() { # <pane>
+  tmux display -p -t "$1" '#{window_name}: #{?@name,#{@name},#{pane_title}}'
+}
+
+# A pane is done when its shell is back in front: its Claude has exited.
+pane_done() { # <pane>
+  case "$(tmux display -p -t "$1" '#{pane_current_command}')" in
+    bash | zsh | sh | dash | fish) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+# What the Claude in a pane is doing, from its screen. While it works, the
+# status line says "esc to interrupt". When it waits for a message, its input
+# line is the prompt sign, a no-break space, and nothing or a dimmed hint
+# (ESC[2m), so the screen is read with its colours. Anything else, such as a
+# question it asks or a message the developer has begun to type, is left to
+# the developer.
+pane_state() { # <pane>: working, idle, or what it waits for
+  local screen
+  screen="$(tmux capture-pane -e -p -t "$1")"
+  if grep -q 'esc to interrupt' <<< "$screen"; then
+    echo working
+  elif LC_ALL=C grep -qP \
+    '^(\x1b\[[0-9;]*m)*\xe2\x9d\xaf(\xc2\xa0| )*(\x1b\[2m.*)?(\x1b\[0m)?\s*$' \
+    <<< "$screen"; then
+    echo idle
+  else
+    echo "waits for you: a question or a half-typed message"
+  fi
+}
+
+# Close every Claude when it is idle, then the session. An /exit typed while
+# a Claude works is lost, so each one gets it only when it waits, and again
+# when it is still there 15 seconds later. A Claude
+# session keeps its conversation: `claude --resume` finds it again.
+stop_gently() {
+  local pane deadline left
+  local -A sent=()
+  deadline=$(( SECONDS + wait_s ))
+  while :; do
+    left=()
+    for pane in $(tmux list-panes -s -t "=$SESSION" -F '#{pane_id}'); do
+      pane_done "$pane" && continue
+      left+=("$pane")
+      # Again after 15s, when the first /exit was lost.
+      if (( SECONDS - ${sent[$pane]:--100} >= 15 )) &&
+        [[ "$(pane_state "$pane")" == idle ]]; then
+        tmux send-keys -t "$pane" -l '/exit'
+        sleep 0.5
+        tmux send-keys -t "$pane" Enter
+        sent[$pane]=$SECONDS
+        echo "skali-desk: /exit to $(pane_name "$pane")"
+      fi
+    done
+    (( ${#left[@]} == 0 )) && break
+    if (( SECONDS >= deadline )); then
+      echo "skali-desk: after ${wait_s}s these panes still run a program:"
+      for pane in "${left[@]}"; do
+        echo "  $(pane_name "$pane") ($(pane_state "$pane"))"
+      done
+      if [[ $yes == 1 ]] || ! ask "Close them anyway?"; then
+        echo "skali-desk: the session '$SESSION' is left open."
+        exit 1
+      fi
+      break
+    fi
+    sleep 2
+  done
+  tmux kill-session -t "=$SESSION"
+  echo "skali-desk: closed the session '$SESSION'."
+}
+
 stop_desk() {
   if ! tmux has-session -t "=$SESSION" 2>/dev/null; then
     echo "skali-desk: no session '$SESSION' is running."
@@ -90,19 +190,20 @@ stop_desk() {
   echo "skali-desk: closing the session '$SESSION' ends these panes:"
   tmux list-panes -s -t "=$SESSION" \
     -F '  #{window_name}: #{?@name,#{@name},#{pane_title}}'
-  if [[ $yes == 0 ]]; then
-    local answer
-    if ! read -r -p "Close them all? [y/N] " answer </dev/tty; then
-      echo "skali-desk: no answer; nothing closed." >&2
-      return 1
-    fi
-    if [[ "$answer" != [yY]* ]]; then
+  if [[ $now == 1 ]]; then
+    if ! ask "Close them all now, also a Claude that is working?"; then
       echo "skali-desk: nothing closed."
       return 0
     fi
+    tmux kill-session -t "=$SESSION"
+    echo "skali-desk: closed the session '$SESSION'."
+    return 0
   fi
-  echo "skali-desk: closing the session '$SESSION'."
-  tmux kill-session -t "=$SESSION"
+  if ! ask "Exit each Claude when it is idle, then close them (waits up to ${wait_s}s)?"; then
+    echo "skali-desk: nothing closed."
+    return 0
+  fi
+  stop_gently
 }
 
 if [[ $stop == 1 ]]; then
