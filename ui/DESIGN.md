@@ -397,7 +397,10 @@ login without Gitea asking, if the developer's browser opens its page.
   the dialog stays and lists every step as done, failed, with what Gitea said,
   or not done. Nothing is tried again by itself.
 - **Request changes** is the secondary button left of Approve and merge, on
-  each open pull request that is not a draft, whatever its check says. It opens
+  each open pull request that is not a draft, whatever its check says. On a
+  pull request by whoever is logged in it is off, in the same outline as
+  Approve and merge, with "It is your own pull request" under it too, since
+  Gitea refuses that review. It opens
   a small dialog with a field for what the agent should change, which must be
   filled in, and sends it with "Send and set back to draft": a review that
   requests changes, and then the title gets "WIP:", as `gt pr ready --undo`
