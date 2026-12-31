@@ -108,10 +108,27 @@ async function checkedBefore(gitea: Gitea, pull: PullRef, head: string) {
   return false;
 }
 
+// how long to wait between the reads of a pull request that is not mergeable
+const recheckDelays = [1000, 2000, 3000, 4000];
+
+// The pull request, read until it is mergeable or has stayed not mergeable for
+// ten seconds. After a merge, Gitea calls the others not mergeable while it looks
+// for conflicts anew, and does not say which of the two it is.
+async function settledPull(gitea: Gitea, path: string) {
+  let pull = await gitea.get<PullRequest>(path);
+  for (const delay of recheckDelays) {
+    // a draft or a closed one is refused for that, whatever Gitea finds
+    if (pull.mergeable || pull.draft || pull.state !== "open") break;
+    await new Promise((resolve) => setTimeout(resolve, delay));
+    pull = await gitea.get<PullRequest>(path);
+  }
+  return pull;
+}
+
 // The pull request as it is now, and whether it can be approved.
 export async function loadApproval(gitea: Gitea, ref: PullRef) {
   const path = repoPath(ref);
-  const pull = await gitea.get<PullRequest>(`${path}/pulls/${ref.number}`);
+  const pull = await settledPull(gitea, `${path}/pulls/${ref.number}`);
   const [statuses, main] = await Promise.all([
     gitea.list<CommitStatus>(`${path}/statuses/${pull.head.sha}`),
     gitea.get<{ commit: { id: string } }>(`${path}/branches/${encodeURIComponent(pull.base.ref)}`),

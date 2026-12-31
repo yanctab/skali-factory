@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Gitea } from "../api/gitea";
 import type { PullRef } from "../domain/approve";
 import { requestChanges } from "../domain/requestChanges";
+import { readAnew } from "../domain/refresh";
 import { ActionDialog } from "./ActionDialog";
 
 type ButtonProps = { pull: PullRef; onChoose: () => void };
@@ -36,7 +37,7 @@ export function RequestChangesDialog({ gitea, pull, onClose, onDone }: DialogPro
   const send = useMutation({
     mutationFn: () => requestChanges(gitea, pull, comment),
     // also after a failure, which may have changed something before it
-    onSettled: () => queries.invalidateQueries(),
+    onSettled: () => readAnew(queries),
     onSuccess: (steps) => {
       if (steps.some((step) => step.status !== "done")) return;
       onDone(`Changes requested: ${repo} ${number} is back to draft.`);
