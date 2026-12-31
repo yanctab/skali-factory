@@ -5,16 +5,23 @@ import { logIn } from "./log-in";
 // The tests make their own stories and pull requests in demo, and remove or
 // close them again, so that the other tests find their data as it was.
 const api = `${process.env.GITEA_URL}/api/v1`;
+const account = (name: string) => ({
+  Authorization: `Basic ${Buffer.from(`${name}:${process.env.PERSON_PASSWORD}`).toString("base64")}`,
+});
 // not the person who logs in: Gitea lets nobody approve their own pull request
-const headers = {
-  Authorization: `Basic ${Buffer.from(`factory:${process.env.PERSON_PASSWORD}`).toString("base64")}`,
-};
+const headers = account("factory");
 const stories: number[] = [];
 const pulls: number[] = [];
 const features: number[] = [];
 
-async function call<T>(request: APIRequestContext, method: string, path: string, data?: unknown) {
-  const response = await request.fetch(`${api}${path}`, { method, headers, data });
+async function call<T>(
+  request: APIRequestContext,
+  method: string,
+  path: string,
+  data?: unknown,
+  as = headers,
+) {
+  const response = await request.fetch(`${api}${path}`, { method, headers: as, data });
   expect(response.ok(), `${method} ${path}`).toBe(true);
   const text = await response.text();
   return (text ? JSON.parse(text) : null) as T;
@@ -50,6 +57,8 @@ async function inReview(
   title: string,
   state: "success" | "failure",
   milestone?: number,
+  // who opens the pull request
+  author = "factory",
 ) {
   const story = await call<{ id: number; number: number }>(
     request,
@@ -77,6 +86,7 @@ async function inReview(
       base: "main",
       body: `Made up.\n\nFor demo/plan#${story.number}`,
     },
+    account(author),
   );
   pulls.push(pull.number);
   const main = await call<{ commit: { id: string } }>(
@@ -283,6 +293,19 @@ test("with a failed check, Approve is off and says so", async ({ page, request }
   const panel = page.getByRole("dialog", { name: "Fold the diplomas" });
   await expect(panel.getByRole("button", { name })).toBeDisabled();
   await expect(panel.getByRole("button", { name })).toHaveAccessibleDescription("The check failed");
+});
+
+test("on your own pull request, Approve is off and says so", async ({ page, request }) => {
+  const title = "Sign the diplomas";
+  const made = await inReview(request, title, "success", undefined, "person");
+  await logIn(page);
+  const waiting = row(page, "Approve", title);
+  const button = waiting.getByRole("button", { name: `Approve and merge: app ${made.pull}` });
+  await expect(button).toBeDisabled();
+  await expect(button).toHaveAccessibleDescription("It is your own pull request");
+  await expect(
+    waiting.getByRole("button", { name: `Request changes: app ${made.pull}` }),
+  ).toBeEnabled();
 });
 
 test("after a merge, only a pull request that conflicts says so", async ({ page, request }) => {

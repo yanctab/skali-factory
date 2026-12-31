@@ -74,9 +74,9 @@ panel, which do what `skali-work story pass` and `story fail` do: Pass takes an
 optional note, closes the story and moves it to Done, and is refused while a
 story that it builds on is open; Fail needs a note, and moves it back to Todo.
 A pull request to approve has Approve and merge, in its row and in the story's
-panel. It is on when the pull request is open, not a draft, without conflicts,
-and its check passed on its newest commit with the main of now; otherwise it
-says why. It asks for the commit message, approves, squash-merges under the pull
+panel. It is on when the pull request is open, not your own, not a draft, without
+conflicts, and its check passed on its newest commit with the main of now;
+otherwise it says why. It asks for the commit message, approves, squash-merges under the pull
 request's title, removes the branch and moves the story's card to To test. The
 story stays open. When a step fails, it shows which were done.
 Beside it, on a pull request that is not a draft, is Request changes. It asks
