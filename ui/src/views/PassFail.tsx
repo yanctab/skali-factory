@@ -5,6 +5,7 @@ import { Alert } from "../app/Alert";
 import { StatusRing } from "../app/StatusRing";
 import { loadBlockers } from "../domain/blockers";
 import { canPass, fail, pass } from "../domain/testing";
+import { readAnew } from "../domain/refresh";
 
 export type Verdict = "pass" | "fail";
 
@@ -83,7 +84,7 @@ export function PassFailDialog({ gitea, project, story, title, verdict, onClose,
     mutationFn: () =>
       passing ? pass(gitea, project, story, note) : fail(gitea, project, story, note),
     // also after a failure, which may have changed something before it
-    onSettled: () => queries.invalidateQueries(),
+    onSettled: () => readAnew(queries),
     onSuccess: () => {
       onDone(passing ? `Passed: story ${story}.` : `Failed: story ${story} is back in Queued.`);
       onClose();

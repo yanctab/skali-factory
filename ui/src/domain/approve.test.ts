@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createGitea } from "../api/gitea";
 import { approve, canApprove, loadApproval } from "./approve";
 
@@ -87,13 +87,17 @@ type Fake = {
   draft?: boolean;
   head?: string;
   story?: string;
+  // what its next answers say, before it says that it can be merged
+  mergeable?: boolean[];
   // what Gitea answers with a refusal, by the end of the path that is changed
   refuses?: string;
 };
 
 // Gitea, which is outside the app, holding pull request 3 of club/app for story 4,
 // with a passing check, and what was changed in it
-function approving({ body = "For club/plan#4", draft, head, story, refuses }: Fake = {}) {
+function approving(fake: Fake = {}) {
+  const { body = "For club/plan#4", draft, head, story, refuses } = fake;
+  const mergeable = [...(fake.mergeable ?? [])];
   const changes: [string, string, unknown?][] = [];
   const columns = ["Todo", "In progress", "To test", "Done"].map((title, index) => ({
     id: index + 1,
@@ -103,6 +107,7 @@ function approving({ body = "For club/plan#4", draft, head, story, refuses }: Fa
     if (path === "/repos/club/app/pulls/3") {
       return {
         ...pull,
+        mergeable: mergeable.shift() ?? true,
         draft: draft ?? false,
         title: "feat: pay",
         body,
@@ -211,6 +216,29 @@ describe("when a step of approving fails", () => {
     expect(results.find((result) => result.status === "failed")!.error).toBe(no);
     // nothing is tried again
     expect(changes).toHaveLength(changed);
+  });
+});
+
+// Gitea calls a pull request not mergeable while it looks for conflicts anew,
+// which it does for each open one after a merge
+describe("right after a merge, when Gitea has not looked for conflicts yet", () => {
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+
+  it("does not say that the pull request conflicts with main", async () => {
+    const { gitea } = approving({ mergeable: [false, false] });
+    const loaded = loadApproval(gitea, ref);
+    await vi.runAllTimersAsync();
+    await expect(loaded).resolves.toMatchObject({ verdict: { ok: true } });
+  });
+
+  it("still says so when it really conflicts", async () => {
+    const { gitea } = approving({ mergeable: Array<boolean>(20).fill(false) });
+    const loaded = loadApproval(gitea, ref);
+    await vi.runAllTimersAsync();
+    await expect(loaded).resolves.toMatchObject({
+      verdict: { ok: false, reason: "It conflicts with main" },
+    });
   });
 });
 

@@ -5,6 +5,7 @@ import { Alert } from "../app/Alert";
 import { couldNotRefresh } from "../app/couldNotRefresh";
 import { StatusRing } from "../app/StatusRing";
 import { approve, loadApproval, type Approval, type PullRef } from "../domain/approve";
+import { readAnew } from "../domain/refresh";
 import { ActionDialog } from "./ActionDialog";
 import { useTabVisible } from "./useTabVisible";
 
@@ -82,7 +83,7 @@ export function ApproveDialog({ gitea, approval, onClose, onDone }: DialogProps)
   const merge = useMutation({
     mutationFn: () => approve(gitea, approval, message),
     // also after a failure, which may have changed something before it
-    onSettled: () => queries.invalidateQueries(),
+    onSettled: () => readAnew(queries),
     onSuccess: (steps) => {
       if (steps.some((step) => step.status !== "done")) return;
       const moved = steps.flatMap((step) =>

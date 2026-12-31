@@ -285,6 +285,25 @@ test("with a failed check, Approve is off and says so", async ({ page, request }
   await expect(panel.getByRole("button", { name })).toHaveAccessibleDescription("The check failed");
 });
 
+test("after a merge, only a pull request that conflicts says so", async ({ page, request }) => {
+  const made = await inReview(request, "Stamp the diplomas", "success");
+  const other = await inReview(request, "Stack the diplomas", "success");
+  await call(request, "POST", `/repos/demo/app/pulls/${other.pull}/merge`, { Do: "squash" });
+  await logIn(page);
+  const name = `Approve and merge: app ${made.pull}`;
+  const button = row(page, "Approve", "Stamp the diplomas").getByRole("button", { name });
+  await expect(button).toHaveAccessibleDescription("The check passed on an older main");
+
+  // main gets the file that the pull request adds too
+  await call(request, "POST", `/repos/demo/app/contents/${made.branch}.txt`, {
+    content: Buffer.from("made up too\n").toString("base64"),
+    branch: "main",
+  });
+  await page.reload();
+  // it asks Gitea for some seconds before it says so
+  await expect(button).toHaveAccessibleDescription("It conflicts with main", { timeout: 20_000 });
+});
+
 test("a step that fails is named, with the ones that were done", async ({ page, request }) => {
   const made = await inReview(request, "Frame the diplomas", "success");
   // Gitea refuses to move the card
