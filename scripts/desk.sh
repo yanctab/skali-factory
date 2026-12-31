@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Start the skali byobu session again: two windows, one pane per Claude
-# session, each started with ywflow in its own folder.
+# Start the skali byobu session again: four windows, one pane per Claude
+# session, each started with ywflow in its own folder. Or close it down.
 #
 # Edit PANES to change what starts where. One line per pane:
 #   window | folder | command
@@ -8,8 +8,11 @@
 # saved layout of each window; it is used only when the window has as many
 # panes as when it was saved, otherwise the window is tiled.
 #
-# Usage: desk.sh             start the session and attach to it
-#        desk.sh --no-attach start it in the background
+# Usage: desk.sh               start the session and attach to it
+#        desk.sh --no-attach   start it in the background
+#        desk.sh --stop        close the session and every Claude session in
+#                              it: shows them, and asks
+#        desk.sh --stop --yes  close it without asking
 
 set -euo pipefail
 
@@ -27,21 +30,26 @@ P="${SKALI_PROJECT_DIR:-$(project_dir)}"
 
 PANES=$(cat <<EOF
 0 | $P/skali-factory        | ywflow orchestrator
-0 | $P/skali               | ywflow tester skali-tester-1
-0 | $P/skali               | ywflow tester skali-tester-2
-1 | $P/skali-factory        | ywflow worker skali-factory-worker
-1 | $P/skali-claude-plugin  | ywflow worker skali-plugin-worker
+0 | $P/skali               | ywflow designer skali-designer
+0 | $P/skali               | ywflow questions skali-questions
 1 | $P/skali               | ywflow worker skali-worker-1
 1 | $P/skali               | ywflow worker skali-worker-3
 1 | $P/skali               | ywflow worker skali-worker-2
 1 | $P/skali               | ywflow worker skali-worker-4
+2 | $P/skali               | ywflow tester skali-tester-1
+2 | $P/skali               | ywflow tester skali-tester-2
+3 | $P/skali-factory        | ywflow worker skali-factory-worker
+3 | $P/skali-claude-plugin  | ywflow worker skali-plugin-worker
+3 | $P/yanctab-claude-marketplace | ywflow worker skali-marketplace-worker
 EOF
 )
 
 # The name of each window, shown in byobu's window list.
 declare -A WINDOW_NAMES=(
   [0]="orchestrator"
-  [1]="workers"
+  [1]="workers1"
+  [2]="testers"
+  [3]="workers2"
 )
 
 # Each pane shows its name on its top border: the last word of its command
@@ -59,8 +67,48 @@ declare -A LAYOUTS=(
   [1]="4a5c,426x72,0,0[426x10,0,0,3,426x15,0,11,16,426x20,0,27{213x20,0,27,8,212x20,214,27,13},426x24,0,48{213x24,0,48,9,212x24,214,48,15}]"
 )
 
-attach=1
-[[ "${1:-}" == "--no-attach" ]] && attach=0
+attach=1 stop=0 yes=0
+for arg in "$@"; do
+  case "$arg" in
+    --no-attach) attach=0 ;;
+    --stop) stop=1 ;;
+    --yes) yes=1 ;;
+    *)
+      echo "skali-desk: unknown option $arg (see the top of $0)" >&2
+      exit 2
+      ;;
+  esac
+done
+
+# Close the session: tmux ends every pane, and the Claude in it. A Claude
+# session keeps its conversation, so `claude --resume` finds it again.
+stop_desk() {
+  if ! tmux has-session -t "=$SESSION" 2>/dev/null; then
+    echo "skali-desk: no session '$SESSION' is running."
+    return 0
+  fi
+  echo "skali-desk: closing the session '$SESSION' ends these panes:"
+  tmux list-panes -s -t "=$SESSION" \
+    -F '  #{window_name}: #{?@name,#{@name},#{pane_title}}'
+  if [[ $yes == 0 ]]; then
+    local answer
+    if ! read -r -p "Close them all? [y/N] " answer </dev/tty; then
+      echo "skali-desk: no answer; nothing closed." >&2
+      return 1
+    fi
+    if [[ "$answer" != [yY]* ]]; then
+      echo "skali-desk: nothing closed."
+      return 0
+    fi
+  fi
+  echo "skali-desk: closing the session '$SESSION'."
+  tmux kill-session -t "=$SESSION"
+}
+
+if [[ $stop == 1 ]]; then
+  stop_desk
+  exit
+fi
 
 if tmux has-session -t "=$SESSION" 2>/dev/null; then
   echo "skali-desk: the session '$SESSION' is running already; attaching." >&2
