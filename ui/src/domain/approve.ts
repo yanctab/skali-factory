@@ -11,7 +11,14 @@ export type PullRef = { project: string; repo: string; number: number };
 
 export type Verdict = { ok: true } | { ok: false; reason: string };
 
-type Approvable = { state: string; merged: boolean; draft: boolean; mergeable: boolean };
+type Approvable = {
+  state: string;
+  merged: boolean;
+  draft: boolean;
+  mergeable: boolean;
+  // opened by whoever is logged in
+  own: boolean;
+};
 
 type ApprovalCheck = Check | "older-commit";
 
@@ -26,13 +33,16 @@ const reasons: Record<Exclude<ApprovalCheck, "success">, string> = {
 export function canApprove(pull: Approvable, check: ApprovalCheck): Verdict {
   const no = (reason: string): Verdict => ({ ok: false, reason });
   if (pull.merged || pull.state !== "open") return no("It is not open");
+  // before the rest, which can change: this never does, as Gitea refuses the review
+  if (pull.own) return no("It is your own pull request");
   // before conflicts: Gitea calls each draft not mergeable
   if (pull.draft) return no("It is a draft");
   if (!pull.mergeable) return no("It conflicts with main");
   return check === "success" ? { ok: true } : no(reasons[check]);
 }
 
-type PullRequest = Approvable & {
+type PullRequest = Omit<Approvable, "own"> & {
+  user: { login: string };
   title: string;
   body: string;
   head: { sha: string };
@@ -129,7 +139,8 @@ async function settledPull(gitea: Gitea, path: string) {
 export async function loadApproval(gitea: Gitea, ref: PullRef) {
   const path = repoPath(ref);
   const pull = await settledPull(gitea, `${path}/pulls/${ref.number}`);
-  const [statuses, main] = await Promise.all([
+  const [user, statuses, main] = await Promise.all([
+    gitea.get<{ login: string }>("/user"),
     gitea.list<CommitStatus>(`${path}/statuses/${pull.head.sha}`),
     gitea.get<{ commit: { id: string } }>(`${path}/branches/${encodeURIComponent(pull.base.ref)}`),
   ]);
@@ -147,7 +158,10 @@ export async function loadApproval(gitea: Gitea, ref: PullRef) {
     // what main's commit says about it, unless the developer changes it
     summary: offeredMessage(ref.project, pull.body),
     head: pull.head.sha,
-    verdict: canApprove({ ...pull, mergeable: pull.mergeable && !conflicts }, check),
+    verdict: canApprove(
+      { ...pull, own: pull.user.login === user.login, mergeable: pull.mergeable && !conflicts },
+      check,
+    ),
   };
 }
 

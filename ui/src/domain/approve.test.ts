@@ -3,10 +3,11 @@ import { createGitea } from "../api/gitea";
 import { approve, canApprove, loadApproval } from "./approve";
 
 const pull = { state: "open", merged: false, draft: false, mergeable: true };
+const others = { ...pull, own: false };
 
 describe("a pull request can be approved", () => {
   it("when it is open, mergeable and its check passed", () => {
-    expect(canApprove(pull, "success")).toEqual({ ok: true });
+    expect(canApprove(others, "success")).toEqual({ ok: true });
   });
 
   it.each([
@@ -17,7 +18,7 @@ describe("a pull request can be approved", () => {
     // passed, but main has changed since: it is tested again before a merge
     ["outdated", "The check passed on an older main"],
   ] as const)("not when its check is %s", (check, reason) => {
-    expect(canApprove(pull, check)).toEqual({ ok: false, reason });
+    expect(canApprove(others, check)).toEqual({ ok: false, reason });
   });
 
   it.each([
@@ -27,7 +28,7 @@ describe("a pull request can be approved", () => {
     [{ state: "closed" }, "It is not open"],
     [{ state: "closed", merged: true }, "It is not open"],
   ])("not when it is %j", (change, reason) => {
-    expect(canApprove({ ...pull, ...change }, "success")).toEqual({ ok: false, reason });
+    expect(canApprove({ ...others, ...change }, "success")).toEqual({ ok: false, reason });
   });
 });
 
@@ -38,12 +39,14 @@ type Status = { status: string; description?: string };
 function club(...commits: (Status | null)[]) {
   const shas = commits.map((_, index) => `commit-${index}`);
   const answer = (path: string) => {
+    if (path === "/user") return { login: "developer" };
     if (path === "/repos/club/app/pulls/3") {
       return {
         title: "feat: pay",
         body: "For club/plan#4",
         head: { sha: shas[0] },
         base: { ref: "main" },
+        user: { login: "agent" },
         ...pull,
       };
     }
@@ -87,6 +90,8 @@ type Fake = {
   draft?: boolean;
   head?: string;
   story?: string;
+  // who opened it; "developer" is who is logged in
+  author?: string;
   // what its next answers say, before it says that it can be merged
   mergeable?: boolean[];
   // what Gitea answers with a refusal, by the end of the path that is changed
@@ -104,6 +109,7 @@ function approving(fake: Fake = {}) {
     title,
   }));
   const answer = (path: string) => {
+    if (path === "/user") return { login: "developer" };
     if (path === "/repos/club/app/pulls/3") {
       return {
         ...pull,
@@ -113,6 +119,7 @@ function approving(fake: Fake = {}) {
         body,
         head: { sha: head ?? "abc" },
         base: { ref: "main" },
+        user: { login: fake.author ?? "agent" },
       };
     }
     if (path === "/repos/club/app/branches/main") return { commit: { id: "tip" } };
@@ -216,6 +223,16 @@ describe("when a step of approving fails", () => {
     expect(results.find((result) => result.status === "failed")!.error).toBe(no);
     // nothing is tried again
     expect(changes).toHaveLength(changed);
+  });
+});
+
+// Gitea refuses the review of whoever opened the pull request
+describe("a pull request that whoever is logged in opened", () => {
+  it("cannot be approved, though its check passed", async () => {
+    const { gitea } = approving({ author: "developer" });
+    await expect(loadApproval(gitea, ref)).resolves.toMatchObject({
+      verdict: { ok: false, reason: "It is your own pull request" },
+    });
   });
 });
 

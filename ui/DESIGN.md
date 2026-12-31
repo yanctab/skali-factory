@@ -374,6 +374,9 @@ login without Gitea asking, if the developer's browser opens its page.
   is why, in one sentence: "Tests are still running", "The check failed", "The
   check is on an older commit", "The check passed on an older main", "It
   conflicts with main", "It is a draft", "It has not been checked".
+- On a pull request by whoever is logged in it is always off, since Gitea
+  refuses that review: "It is your own pull request". That is said before any
+  other reason, as no change to the pull request lifts it.
 - Gitea calls a pull request not mergeable also while it looks for conflicts
   anew, as after a merge. So "It conflicts with main" is said only when Gitea
   still says so after ten seconds. What the button showed before stays until
