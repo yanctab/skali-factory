@@ -30,11 +30,14 @@ const reasons: Record<Exclude<ApprovalCheck, "success">, string> = {
   outdated: "The check passed on an older main",
 };
 
+// Gitea refuses a review, to approve or to request changes, of one's own
+export const ownReason = "It is your own pull request";
+
 export function canApprove(pull: Approvable, check: ApprovalCheck): Verdict {
   const no = (reason: string): Verdict => ({ ok: false, reason });
   if (pull.merged || pull.state !== "open") return no("It is not open");
   // before the rest, which can change: this never does, as Gitea refuses the review
-  if (pull.own) return no("It is your own pull request");
+  if (pull.own) return no(ownReason);
   // before conflicts: Gitea calls each draft not mergeable
   if (pull.draft) return no("It is a draft");
   if (!pull.mergeable) return no("It conflicts with main");
@@ -151,17 +154,16 @@ export async function loadApproval(gitea: Gitea, ref: PullRef) {
   // the check finds conflicts too, which Gitea may not have looked for yet
   const newest = [...statuses].sort((a, b) => b.id - a.id)[0];
   const conflicts = check === "failed" && newest.description?.startsWith("conflicts");
+  const own = pull.user.login === user.login;
   return {
     ...ref,
+    own,
     title: shownTitle(pull.title, pull.draft),
     body: pull.body,
     // what main's commit says about it, unless the developer changes it
     summary: offeredMessage(ref.project, pull.body),
     head: pull.head.sha,
-    verdict: canApprove(
-      { ...pull, own: pull.user.login === user.login, mergeable: pull.mergeable && !conflicts },
-      check,
-    ),
+    verdict: canApprove({ ...pull, own, mergeable: pull.mergeable && !conflicts }, check),
   };
 }
 

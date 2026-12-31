@@ -1,24 +1,41 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Gitea } from "../api/gitea";
-import type { PullRef } from "../domain/approve";
+import { ownReason, type PullRef } from "../domain/approve";
 import { requestChanges } from "../domain/requestChanges";
 import { readAnew } from "../domain/refresh";
 import { ActionDialog } from "./ActionDialog";
+import { off, useApproval } from "./Approve";
 
-type ButtonProps = { pull: PullRef; onChoose: () => void };
+const button = "h-10 rounded-lg border px-4 font-semibold";
+const secondary = `${button} cursor-pointer border-strong text-text hover:bg-hover`;
 
-export function RequestChangesButton({ pull, onChoose }: ButtonProps) {
+type ButtonProps = { gitea: Gitea; pull: PullRef; onChoose: () => void };
+
+// offers to send a pull request back, unless it is the developer's own
+export function RequestChangesButton({ gitea, pull, onChoose }: ButtonProps) {
+  const reason = useId();
+  // on until it is known to be their own: most are not
+  const own = useApproval(gitea, pull).data?.own;
   return (
-    <button
-      type="button"
-      // said to who cannot see which pull request the button belongs to
-      aria-label={`Request changes: ${pull.repo} ${pull.number}`}
-      className="h-10 cursor-pointer rounded-lg border border-strong px-4 font-semibold text-text hover:bg-hover"
-      onClick={onChoose}
-    >
-      Request changes
-    </button>
+    <div className="flex flex-col items-end gap-1">
+      <button
+        type="button"
+        // said to who cannot see which pull request the button belongs to
+        aria-label={`Request changes: ${pull.repo} ${pull.number}`}
+        aria-describedby={own ? reason : undefined}
+        disabled={own}
+        className={own ? off : secondary}
+        onClick={onChoose}
+      >
+        Request changes
+      </button>
+      {own && (
+        <p id={reason} className="text-right text-xs text-secondary">
+          {ownReason}
+        </p>
+      )}
+    </div>
   );
 }
 

@@ -12,7 +12,19 @@ import { useTabVisible } from "./useTabVisible";
 const button = "h-10 rounded-lg border px-4 font-semibold";
 const primary = `${button} cursor-pointer border-needs-you-button bg-needs-you-button text-on-needs-you disabled:cursor-default disabled:opacity-50`;
 // off: an outline, so that its words stay readable
-const off = `${button} border-strong text-muted`;
+export const off = `${button} border-strong text-muted`;
+
+// the pull request and whether it can be approved, read once for both buttons
+export function useApproval(gitea: Gitea, pull: PullRef) {
+  const { project, repo, number } = pull;
+  // a row that arrives in a hidden tab waits with its check until it is seen
+  const visible = useTabVisible();
+  return useQuery({
+    queryKey: ["approval", project, repo, number],
+    queryFn: () => loadApproval(gitea, pull),
+    enabled: visible,
+  });
+}
 
 type ButtonProps = {
   gitea: Gitea;
@@ -22,16 +34,10 @@ type ButtonProps = {
 
 // offers to approve a pull request, or says why it cannot be done
 export function ApproveButton({ gitea, pull, onApprove }: ButtonProps) {
-  const { project, repo, number } = pull;
+  const { repo, number } = pull;
   const reason = useId();
   const unread = useId();
-  // a row that arrives in a hidden tab waits with its check until it is seen
-  const visible = useTabVisible();
-  const approval = useQuery({
-    queryKey: ["approval", project, repo, number],
-    queryFn: () => loadApproval(gitea, pull),
-    enabled: visible,
-  });
+  const approval = useApproval(gitea, pull);
   const verdict = approval.data?.verdict;
   const { error } = approval;
   const unreadWhy = error ? `The check could not be read: ${error.message}` : "Reading the check";

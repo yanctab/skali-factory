@@ -16,7 +16,9 @@ type Props = {
 export function PullActions({ gitea, pull, draft, onApprove, onRequestChanges }: Props) {
   return (
     <div className="flex flex-wrap items-start justify-end gap-2">
-      {!draft && <RequestChangesButton pull={pull} onChoose={() => onRequestChanges(pull)} />}
+      {!draft && (
+        <RequestChangesButton gitea={gitea} pull={pull} onChoose={() => onRequestChanges(pull)} />
+      )}
       {/* as wide with a reason under it as without, so that the buttons stay in line */}
       <div className="w-44">
         <ApproveButton gitea={gitea} pull={pull} onApprove={onApprove} />

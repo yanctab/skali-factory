@@ -295,17 +295,19 @@ test("with a failed check, Approve is off and says so", async ({ page, request }
   await expect(panel.getByRole("button", { name })).toHaveAccessibleDescription("The check failed");
 });
 
-test("on your own pull request, Approve is off and says so", async ({ page, request }) => {
+test("on your own pull request, Approve and Request changes are off and say so", async ({
+  page,
+  request,
+}) => {
   const title = "Sign the diplomas";
   const made = await inReview(request, title, "success", undefined, "person");
   await logIn(page);
   const waiting = row(page, "Approve", title);
-  const button = waiting.getByRole("button", { name: `Approve and merge: app ${made.pull}` });
-  await expect(button).toBeDisabled();
-  await expect(button).toHaveAccessibleDescription("It is your own pull request");
-  await expect(
-    waiting.getByRole("button", { name: `Request changes: app ${made.pull}` }),
-  ).toBeEnabled();
+  for (const action of ["Approve and merge", "Request changes"]) {
+    const button = waiting.getByRole("button", { name: `${action}: app ${made.pull}` });
+    await expect(button).toBeDisabled();
+    await expect(button).toHaveAccessibleDescription("It is your own pull request");
+  }
 });
 
 test("after a merge, only a pull request that conflicts says so", async ({ page, request }) => {
